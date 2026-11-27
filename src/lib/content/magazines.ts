@@ -52,7 +52,7 @@ export function magazineReadUrl(id: string) {
 }
 
 export function magazineDownloadUrl(id: string) {
-  return `/api/public/magazine/${id}`;
+  return `/api/public/magazine/${id}?download=1`;
 }
 
 export function formatIssueMonth(issueMonth: string): string {

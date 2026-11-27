@@ -35,19 +35,79 @@ async function handleMediaRequest(request: Request): Promise<Response> {
 
   const isPdf = key.endsWith(".pdf");
   const env = getCfEnv();
-  const bucket = isPdf ? env.PDFS : env.IMAGES;
+  const bucket = isPdf ? (env.PDFS ?? env.IMAGES) : env.IMAGES;
   if (!bucket) return new Response("Storage not configured", { status: 503 });
 
-  const obj = await bucket.get(key);
+  let obj = await bucket.get(key);
+  if (!obj && isPdf && env.IMAGES && bucket !== env.IMAGES) {
+    obj = await env.IMAGES.get(key);
+  }
   if (!obj) return new Response("Not found", { status: 404 });
 
   const contentType =
     obj.httpMetadata?.contentType ?? (isPdf ? "application/pdf" : "application/octet-stream");
 
+  const headers: Record<string, string> = {
+    "Content-Type": contentType,
+    "Cache-Control": "public, max-age=31536000, immutable",
+  };
+  if (isPdf) {
+    headers["Content-Disposition"] = "inline";
+  }
+
+  return new Response(obj.body as BodyInit, { headers });
+}
+
+async function handleMagazineRequest(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const id = url.pathname.replace("/api/public/magazine/", "").split("/")[0]?.split("?")[0];
+  if (!id) return new Response("Magazine ID required", { status: 400 });
+
+  const isDownload = url.searchParams.get("download") === "1";
+  const env = getCfEnv();
+  const d1 = env.DB;
+  if (!d1) return new Response("Database not configured", { status: 503 });
+
+  const row = await d1
+    .prepare("SELECT id, title, pdf_url FROM magazines WHERE id = ? LIMIT 1")
+    .bind(id)
+    .first<{ id: string; title: string; pdf_url: string | null }>();
+
+  if (!row || !row.pdf_url) {
+    return new Response("Magazine or PDF not found", { status: 404 });
+  }
+
+  if (row.pdf_url.startsWith("http://") || row.pdf_url.startsWith("https://")) {
+    return Response.redirect(row.pdf_url, 302);
+  }
+
+  const key = row.pdf_url.replace("/api/public/media/", "").replace(/^\/+/, "");
+  const bucket = env.PDFS ?? env.IMAGES;
+  if (!bucket) return new Response("PDF Storage not configured", { status: 503 });
+
+  let obj = await bucket.get(key);
+  if (!obj && env.IMAGES && bucket !== env.IMAGES) {
+    obj = await env.IMAGES.get(key);
+  }
+
+  if (!obj) {
+    return new Response(`PDF "${key}" not found in storage`, {
+      status: 404,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
+
+  const cleanTitle = row.title ? row.title.replace(/[/\\?%*:|"<>]/g, "_") : "magazine";
+  const filename = `${cleanTitle}.pdf`;
+  const disposition = isDownload
+    ? `attachment; filename="${encodeURIComponent(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`
+    : `inline; filename="${encodeURIComponent(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+
   return new Response(obj.body as BodyInit, {
     headers: {
-      "Content-Type": contentType,
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Content-Type": "application/pdf",
+      "Content-Disposition": disposition,
+      "Cache-Control": "public, max-age=86400",
     },
   });
 }
@@ -94,6 +154,9 @@ export default {
       }
       if (url.pathname.startsWith("/api/public/media/")) {
         return await handleMediaRequest(request);
+      }
+      if (url.pathname.startsWith("/api/public/magazine/")) {
+        return await handleMagazineRequest(request);
       }
     } catch (error) {
       console.error("API route error:", error);

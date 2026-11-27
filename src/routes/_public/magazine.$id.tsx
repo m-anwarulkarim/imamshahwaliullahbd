@@ -132,11 +132,35 @@ function MagazineDetailPage() {
 
             <div className="mt-12 overflow-hidden rounded-2xl border border-primary/10 bg-card">
               {magazine.pdfUrl ? (
-                <iframe
-                  src={`${readUrl}#toolbar=0`}
-                  title={magazine.title}
-                  className="h-[70vh] w-full"
-                />
+                <div>
+                  <div className="flex items-center justify-between border-b border-primary/10 bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground truncate pr-2">{magazine.title}</span>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <a
+                        href={readUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 hover:text-primary transition-colors font-medium"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                        {t({ en: "Open Fullscreen", bn: "পূর্ণ স্ক্রিনে পড়ুন", ar: "فتح في شاشة كاملة" })}
+                      </a>
+                      <span className="text-muted-foreground/40">•</span>
+                      <a
+                        href={downloadUrl}
+                        className="inline-flex items-center gap-1.5 hover:text-primary transition-colors font-medium"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {t({ en: "Download", bn: "ডাউনলোড", ar: "تحميل" })}
+                      </a>
+                    </div>
+                  </div>
+                  <iframe
+                    src={`${readUrl}#toolbar=0`}
+                    title={magazine.title}
+                    className="h-[75vh] w-full border-0 bg-muted/10"
+                  />
+                </div>
               ) : (
                 <div className="flex h-64 items-center justify-center text-muted-foreground">
                   <div className="text-center">
