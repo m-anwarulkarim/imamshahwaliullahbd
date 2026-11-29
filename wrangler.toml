@@ -16,11 +16,3 @@ binding = "ASSETS"
 binding = "DB"
 database_name = "imamshahwaliullahbd"
 database_id = "caa0c376-3e10-47c2-8c9c-59d55799f439"
-
-[[r2_buckets]]
-binding = "IMAGES"
-bucket_name = "iswdri-images"
-
-[[r2_buckets]]
-binding = "PDFS"
-bucket_name = "iswdri-pdfs"

@@ -5,7 +5,12 @@ import { renderErrorPage } from "./lib/error-page";
 import { createAuth } from "./lib/auth";
 import { getCfEnv } from "./lib/db/cf-env";
 
-type CfEnv = { DB?: D1Database; IMAGES?: R2Bucket; PDFS?: R2Bucket };
+type CfEnv = {
+  DB?: D1Database;
+  IMAGES?: R2Bucket;
+  PDFS?: R2Bucket;
+  ASSETS?: { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> };
+};
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -22,49 +27,78 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-function handleAuthRequest(request: Request): Promise<Response> | Response {
-  const d1 = getCfEnv().DB;
+function handleAuthRequest(request: Request, cfEnv?: CfEnv): Promise<Response> | Response {
+  const d1 = cfEnv?.DB ?? getCfEnv().DB;
   if (!d1) return new Response("Database not configured", { status: 503 });
   return createAuth(d1, request).handler(request);
 }
 
-async function handleMediaRequest(request: Request): Promise<Response> {
+async function handleMediaRequest(request: Request, cfEnv?: CfEnv): Promise<Response> {
   const url = new URL(request.url);
   const key = url.pathname.replace("/api/public/media/", "");
   if (!key) return new Response("Not found", { status: 404 });
 
   const isPdf = key.endsWith(".pdf");
-  const env = getCfEnv();
-  const bucket = isPdf ? (env.PDFS ?? env.IMAGES) : env.IMAGES;
-  if (!bucket) return new Response("Storage not configured", { status: 503 });
+  const env = cfEnv ?? getCfEnv();
 
-  let obj = await bucket.get(key);
-  if (!obj && isPdf && env.IMAGES && bucket !== env.IMAGES) {
-    obj = await env.IMAGES.get(key);
+  // 1. Try ASSETS binding first
+  if (env.ASSETS) {
+    try {
+      const candidates = isPdf
+        ? [key.startsWith("magazines/") ? `/${key}` : `/magazines/${key}`, `/${key}`]
+        : [`/${key}`, `/magazines/${key}`];
+      for (const c of candidates) {
+        const assetUrl = new URL(c, request.url);
+        const res = await env.ASSETS.fetch(assetUrl);
+        if (res.ok && res.body) {
+          const contentType =
+            res.headers.get("content-type") ?? (isPdf ? "application/pdf" : "application/octet-stream");
+          const headers: Record<string, string> = {
+            "Content-Type": contentType,
+            "Cache-Control": "public, max-age=31536000, immutable",
+          };
+          if (isPdf) headers["Content-Disposition"] = "inline";
+          return new Response(res.body, { headers });
+        }
+      }
+    } catch (e) {
+      console.warn("ASSETS media lookup error:", e);
+    }
   }
-  if (!obj) return new Response("Not found", { status: 404 });
 
-  const contentType =
-    obj.httpMetadata?.contentType ?? (isPdf ? "application/pdf" : "application/octet-stream");
-
-  const headers: Record<string, string> = {
-    "Content-Type": contentType,
-    "Cache-Control": "public, max-age=31536000, immutable",
-  };
-  if (isPdf) {
-    headers["Content-Disposition"] = "inline";
+  // 2. Try R2 bucket fallback
+  try {
+    const bucket = isPdf ? (env.PDFS ?? env.IMAGES) : env.IMAGES;
+    if (bucket) {
+      let obj = await bucket.get(key);
+      if (!obj && isPdf && env.IMAGES && bucket !== env.IMAGES) {
+        obj = await env.IMAGES.get(key);
+      }
+      if (obj && obj.body) {
+        const contentType =
+          obj.httpMetadata?.contentType ?? (isPdf ? "application/pdf" : "application/octet-stream");
+        const headers: Record<string, string> = {
+          "Content-Type": contentType,
+          "Cache-Control": "public, max-age=31536000, immutable",
+        };
+        if (isPdf) headers["Content-Disposition"] = "inline";
+        return new Response(obj.body as BodyInit, { headers });
+      }
+    }
+  } catch (e) {
+    console.warn("R2 media lookup error:", e);
   }
 
-  return new Response(obj.body as BodyInit, { headers });
+  return new Response("Not found", { status: 404 });
 }
 
-async function handleMagazineRequest(request: Request): Promise<Response> {
+async function handleMagazineRequest(request: Request, cfEnv?: CfEnv): Promise<Response> {
   const url = new URL(request.url);
   const id = url.pathname.replace("/api/public/magazine/", "").split("/")[0]?.split("?")[0];
   if (!id) return new Response("Magazine ID required", { status: 400 });
 
   const isDownload = url.searchParams.get("download") === "1";
-  const env = getCfEnv();
+  const env = cfEnv ?? getCfEnv();
   const d1 = env.DB;
   if (!d1) return new Response("Database not configured", { status: 503 });
 
@@ -81,34 +115,63 @@ async function handleMagazineRequest(request: Request): Promise<Response> {
     return Response.redirect(row.pdf_url, 302);
   }
 
-  const key = row.pdf_url.replace("/api/public/media/", "").replace(/^\/+/, "");
-  const bucket = env.PDFS ?? env.IMAGES;
-  if (!bucket) return new Response("PDF Storage not configured", { status: 503 });
-
-  let obj = await bucket.get(key);
-  if (!obj && env.IMAGES && bucket !== env.IMAGES) {
-    obj = await env.IMAGES.get(key);
-  }
-
-  if (!obj) {
-    return new Response(`PDF "${key}" not found in storage`, {
-      status: 404,
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
-    });
-  }
-
+  const rawKey = row.pdf_url.replace("/api/public/media/", "").replace(/^\/+/, "");
   const cleanTitle = row.title ? row.title.replace(/[/\\?%*:|"<>]/g, "_") : "magazine";
   const filename = `${cleanTitle}.pdf`;
   const disposition = isDownload
     ? `attachment; filename="${encodeURIComponent(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`
     : `inline; filename="${encodeURIComponent(filename)}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 
-  return new Response(obj.body as BodyInit, {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": disposition,
-      "Cache-Control": "public, max-age=86400",
-    },
+  // 1. Try ASSETS binding first (Cloudflare Workers Assets)
+  if (env.ASSETS) {
+    try {
+      const candidates = [
+        rawKey.startsWith("magazines/") ? `/${rawKey}` : `/magazines/${rawKey}`,
+        `/${rawKey}`,
+      ];
+      for (const c of candidates) {
+        const assetUrl = new URL(c, request.url);
+        const res = await env.ASSETS.fetch(assetUrl);
+        if (res.ok && res.body) {
+          return new Response(res.body, {
+            headers: {
+              "Content-Type": "application/pdf",
+              "Content-Disposition": disposition,
+              "Cache-Control": "public, max-age=86400",
+            },
+          });
+        }
+      }
+    } catch (e) {
+      console.warn("ASSETS lookup error:", e);
+    }
+  }
+
+  // 2. Try R2 bucket fallback
+  try {
+    const bucket = env.PDFS ?? env.IMAGES;
+    if (bucket) {
+      let obj = await bucket.get(rawKey);
+      if (!obj && env.IMAGES && bucket !== env.IMAGES) {
+        obj = await env.IMAGES.get(rawKey);
+      }
+      if (obj && obj.body) {
+        return new Response(obj.body as BodyInit, {
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": disposition,
+            "Cache-Control": "public, max-age=86400",
+          },
+        });
+      }
+    }
+  } catch (e) {
+    console.warn("R2 lookup error:", e);
+  }
+
+  return new Response(`PDF "${rawKey}" not found in storage or assets`, {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 }
 
@@ -146,22 +209,28 @@ export default {
 
     const url = new URL(request.url);
 
+    const cfEnv = (env && typeof env === "object" ? env : getCfEnv()) as CfEnv;
+
     // Handle API routes directly — TanStack Start's createServerFileRoute
     // does not exist in the installed package, so these must be intercepted here.
     try {
       if (url.pathname.startsWith("/api/auth/") || url.pathname === "/api/auth") {
-        return await handleAuthRequest(request);
+        return await handleAuthRequest(request, cfEnv);
       }
       if (url.pathname.startsWith("/api/public/media/")) {
-        return await handleMediaRequest(request);
+        return await handleMediaRequest(request, cfEnv);
       }
       if (url.pathname.startsWith("/api/public/magazine/")) {
-        return await handleMagazineRequest(request);
+        return await handleMagazineRequest(request, cfEnv);
       }
     } catch (error) {
       console.error("API route error:", error);
       return new Response(
-        JSON.stringify({ error: "Internal server error" }),
+        JSON.stringify({
+          error: "Internal server error",
+          message: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+        }),
         { status: 500, headers: { "content-type": "application/json" } },
       );
     }
