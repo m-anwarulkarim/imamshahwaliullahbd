@@ -137,7 +137,7 @@ async function handleMagazineRequest(request: Request, cfEnv?: CfEnv): Promise<R
             headers: {
               "Content-Type": "application/pdf",
               "Content-Disposition": disposition,
-              "Cache-Control": "public, max-age=86400",
+              "Cache-Control": "public, max-age=300, must-revalidate",
             },
           });
         }

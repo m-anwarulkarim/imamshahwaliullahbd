@@ -47,12 +47,14 @@ export const getMagazineById = createServerFn({ method: "GET" })
     }
   });
 
-export function magazineReadUrl(id: string) {
-  return `/api/public/magazine/${id}`;
+export function magazineReadUrl(id: string, version?: string | number) {
+  const q = version ? `?v=${version}` : `?v=2`;
+  return `/api/public/magazine/${id}${q}`;
 }
 
-export function magazineDownloadUrl(id: string) {
-  return `/api/public/magazine/${id}?download=1`;
+export function magazineDownloadUrl(id: string, version?: string | number) {
+  const q = version ? `&v=${version}` : `&v=2`;
+  return `/api/public/magazine/${id}?download=1${q}`;
 }
 
 export function formatIssueMonth(issueMonth: string): string {

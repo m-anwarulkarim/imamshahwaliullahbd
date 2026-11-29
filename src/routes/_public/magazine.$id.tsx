@@ -45,8 +45,9 @@ function MagazineDetailPage() {
 
   if (!magazine) return null;
 
-  const readUrl = magazineReadUrl(magazine.id);
-  const downloadUrl = magazineDownloadUrl(magazine.id);
+  const version = magazine.updatedAt ? new Date(magazine.updatedAt).getTime() : "v2";
+  const readUrl = magazineReadUrl(magazine.id, version);
+  const downloadUrl = magazineDownloadUrl(magazine.id, version);
 
   return (
     <div className="min-h-screen bg-background">
