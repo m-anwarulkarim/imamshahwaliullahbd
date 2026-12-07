@@ -23,7 +23,9 @@ import {
   ExternalLink,
   Flame,
   Radio,
-  Sliders
+  Sliders,
+  ClipboardList,
+  Ticket
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -39,6 +41,8 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const isOverview = location.pathname === "/admin" || location.pathname === "/admin/";
 
   const navItems = [
+    { label: "Booking Forms", labelBn: "ফর্ম ম্যানেজার", icon: ClipboardList, href: "/admin/forms", badge: "New", badgeColor: "emerald" },
+    { label: "Bookings Inbox", labelBn: "বুকিং ইনবক্স", icon: Ticket, href: "/admin/bookings", badge: "Live", badgeColor: "cyan" },
     { label: "Orders", labelBn: "অর্ডারসমূহ", icon: ShoppingCart, href: "/orders", badge: "২" },
     { label: "Courier Hub", labelBn: "কুরিয়ার হাব", icon: Truck, href: "/orders", badge: "Hub", badgeColor: "cyan" },
     { label: "Books", labelBn: "বই প্রকাশনা", icon: BookOpen, href: "/admin/books", badge: "১১" },

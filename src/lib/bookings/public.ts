@@ -1,0 +1,175 @@
+import { createServerFn } from "@tanstack/react-start";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "../db/client";
+import { bookingForms, bookingSubmissions } from "../../../drizzle/schema/bookings";
+import { formatBookingCode, type PublicBookingForm } from "./types";
+
+export const getActiveBookingForms = createServerFn({ method: "GET" }).handler(
+  async (): Promise<PublicBookingForm[]> => {
+    try {
+      const db = getDb();
+      const forms = await db
+        .select()
+        .from(bookingForms)
+        .where(eq(bookingForms.isActive, true))
+        .orderBy(desc(bookingForms.createdAt));
+
+      const counts = await db
+        .select({
+          formId: bookingSubmissions.formId,
+          count: sql<number>`count(*)`,
+        })
+        .from(bookingSubmissions)
+        .where(ne(bookingSubmissions.status, "cancelled"))
+        .groupBy(bookingSubmissions.formId);
+
+      const countMap = new Map(counts.map((c) => [c.formId, Number(c.count ?? 0)]));
+
+      return forms.map((f) => ({
+        ...f,
+        submissionCount: countMap.get(f.id) ?? 0,
+      }));
+    } catch (e) {
+      console.error("getActiveBookingForms failed:", e);
+      return [];
+    }
+  }
+);
+
+export const getBookingFormBySlug = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => {
+    const res = z.object({ slug: z.string().min(1) }).safeParse(data);
+    return res.success ? res.data : { slug: "" };
+  })
+  .handler(async ({ data }): Promise<PublicBookingForm | null> => {
+    if (!data.slug) return null;
+    try {
+      const db = getDb();
+      const [form] = await db
+        .select()
+        .from(bookingForms)
+        .where(eq(bookingForms.slug, data.slug))
+        .limit(1);
+
+      if (!form) return null;
+
+      const [cnt] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(bookingSubmissions)
+        .where(
+          and(
+            eq(bookingSubmissions.formId, form.id),
+            ne(bookingSubmissions.status, "cancelled")
+          )
+        );
+
+      return {
+        ...form,
+        submissionCount: Number(cnt?.count ?? 0),
+      };
+    } catch (e) {
+      console.error("getBookingFormBySlug failed:", e);
+      return null;
+    }
+  });
+
+const submitBookingSchema = z.object({
+  formId: z.string().min(1),
+  fullName: z.string().trim().min(2, "নাম কমপক্ষে ২ অক্ষরের হতে হবে").max(160),
+  fatherName: z.string().trim().max(160).optional().default(""),
+  phone: z
+    .string()
+    .trim()
+    .min(6, "সঠিক মোবাইল নাম্বার দিন")
+    .max(30),
+  email: z.string().trim().max(160).optional().default(""),
+  institution: z.string().trim().max(240).optional().default(""),
+  address: z.string().trim().max(300).optional().default(""),
+  category: z.string().trim().max(240).optional().default(""),
+  notes: z.string().trim().max(500).optional().default(""),
+  senderNumber: z.string().trim().max(30).optional().default(""),
+  transactionId: z.string().trim().max(80).optional().default(""),
+});
+
+export const submitBooking = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => submitBookingSchema.parse(data))
+  .handler(async ({ data }) => {
+    const db = getDb();
+
+    const [form] = await db
+      .select()
+      .from(bookingForms)
+      .where(eq(bookingForms.id, data.formId))
+      .limit(1);
+
+    if (!form) {
+      throw new Error("ফর্মটি খুঁজে পাওয়া যায়নি।");
+    }
+    if (!form.isActive) {
+      throw new Error("দুঃখিত, এই ফর্মের নিবন্ধন বর্তমানে বন্ধ রয়েছে।");
+    }
+
+    if (form.seatLimit && form.seatLimit > 0) {
+      const [cnt] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(bookingSubmissions)
+        .where(
+          and(
+            eq(bookingSubmissions.formId, form.id),
+            ne(bookingSubmissions.status, "cancelled")
+          )
+        );
+      if (Number(cnt?.count ?? 0) >= form.seatLimit) {
+        throw new Error("দুঃখিত, নির্ধারিত আসন সংখ্যা পূর্ণ হয়ে গেছে।");
+      }
+    }
+
+    if (form.showFatherName && !data.fatherName.trim()) {
+      throw new Error("পিতার নাম প্রদান করুন।");
+    }
+    if (form.showInstitution && !data.institution.trim()) {
+      throw new Error("অধ্যয়নরত প্রতিষ্ঠানের নাম প্রদান করুন।");
+    }
+    if (form.feeAmount > 0 && form.requirePaymentProof) {
+      if (!data.senderNumber.trim() && !data.transactionId.trim()) {
+        throw new Error("পেমেন্ট নিশ্চিত করতে বিকাশ সেন্ডার নাম্বার বা ট্রানজেকশন আইডি (TrxID) প্রদান করুন।");
+      }
+    }
+
+    const bookingCode = formatBookingCode();
+    const id = crypto.randomUUID();
+
+    await db.insert(bookingSubmissions).values({
+      id,
+      formId: form.id,
+      bookingCode,
+      fullName: data.fullName.trim(),
+      fatherName: data.fatherName.trim() || null,
+      phone: data.phone.trim(),
+      email: data.email.trim() || null,
+      institution: data.institution.trim() || null,
+      address: data.address.trim() || null,
+      category: data.category.trim() || null,
+      notes: data.notes.trim() || null,
+      feeAmount: form.feeAmount,
+      paymentMethod: form.feeAmount > 0 ? (form.paymentMethod ?? "bKash") : "Free",
+      senderNumber: data.senderNumber.trim() || null,
+      transactionId: data.transactionId.trim() || null,
+      status: "pending",
+      createdAt: new Date(),
+    });
+
+    return {
+      success: true,
+      submissionId: id,
+      bookingCode,
+      formTitle: form.title,
+      feeAmount: form.feeAmount,
+      paymentMethod: form.paymentMethod,
+      paymentNumber: form.paymentNumber,
+      fullName: data.fullName.trim(),
+      phone: data.phone.trim(),
+      institution: data.institution.trim(),
+    };
+  });

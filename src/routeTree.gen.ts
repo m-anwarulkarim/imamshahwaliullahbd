@@ -27,8 +27,10 @@ import { Route as PublicDonateRouteImport } from './routes/_public/donate'
 import { Route as PublicFaqRouteImport } from './routes/_public/faq'
 import { Route as PublicMembershipRouteImport } from './routes/_public/membership'
 import { Route as AdminAdminIndexRouteImport } from './routes/_admin/admin.index'
+import { Route as AdminAdminBookingsRouteImport } from './routes/_admin/admin.bookings'
 import { Route as AdminAdminBooksRouteImport } from './routes/_admin/admin.books'
 import { Route as AdminAdminEventsRouteImport } from './routes/_admin/admin.events'
+import { Route as AdminAdminFormsRouteImport } from './routes/_admin/admin.forms'
 import { Route as AdminAdminMagazinesRouteImport } from './routes/_admin/admin.magazines'
 import { Route as AdminAdminNewsRouteImport } from './routes/_admin/admin.news'
 import { Route as AdminAdminPatronsRouteImport } from './routes/_admin/admin.patrons'
@@ -45,6 +47,8 @@ import { Route as PublicNewsMediaIndexRouteImport } from './routes/_public/news-
 import { Route as PublicPayamProgramRouteImport } from './routes/_public/payam.$program'
 import { Route as PublicPublicationsIndexRouteImport } from './routes/_public/publications.index'
 import { Route as PublicPublicationsBookIdRouteImport } from './routes/_public/publications.$bookId'
+import { Route as PublicRegisterIndexRouteImport } from './routes/_public/register.index'
+import { Route as PublicRegisterSlugRouteImport } from './routes/_public/register.$slug'
 import { Route as PublicResearchIndexRouteImport } from './routes/_public/research.index'
 import { Route as PublicShahWaliullahPortalIndexRouteImport } from './routes/_public/shah-waliullah-portal.index'
 import { Route as PublicShortCoursesIndexRouteImport } from './routes/_public/short-courses.index'
@@ -143,6 +147,11 @@ const AdminAdminIndexRoute = AdminAdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAdminBookingsRoute = AdminAdminBookingsRouteImport.update({
+  id: '/admin/bookings',
+  path: '/admin/bookings',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAdminBooksRoute = AdminAdminBooksRouteImport.update({
   id: '/admin/books',
   path: '/admin/books',
@@ -151,6 +160,11 @@ const AdminAdminBooksRoute = AdminAdminBooksRouteImport.update({
 const AdminAdminEventsRoute = AdminAdminEventsRouteImport.update({
   id: '/admin/events',
   path: '/admin/events',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminFormsRoute = AdminAdminFormsRouteImport.update({
+  id: '/admin/forms',
+  path: '/admin/forms',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAdminMagazinesRoute = AdminAdminMagazinesRouteImport.update({
@@ -237,6 +251,16 @@ const PublicPublicationsBookIdRoute =
     path: '/publications/$bookId',
     getParentRoute: () => PublicRoute,
   } as any)
+const PublicRegisterIndexRoute = PublicRegisterIndexRouteImport.update({
+  id: '/register/',
+  path: '/register/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicRegisterSlugRoute = PublicRegisterSlugRouteImport.update({
+  id: '/register/$slug',
+  path: '/register/$slug',
+  getParentRoute: () => PublicRoute,
+} as any)
 const PublicResearchIndexRoute = PublicResearchIndexRouteImport.update({
   id: '/research/',
   path: '/research/',
@@ -304,8 +328,10 @@ export interface FileRoutesByFullPath {
   '/donate': typeof PublicDonateRoute
   '/faq': typeof PublicFaqRoute
   '/membership': typeof PublicMembershipRoute
+  '/admin/bookings': typeof AdminAdminBookingsRoute
   '/admin/books': typeof AdminAdminBooksRoute
   '/admin/events': typeof AdminAdminEventsRoute
+  '/admin/forms': typeof AdminAdminFormsRoute
   '/admin/magazines': typeof AdminAdminMagazinesRoute
   '/admin/news': typeof AdminAdminNewsRoute
   '/admin/patrons': typeof AdminAdminPatronsRoute
@@ -315,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/magazine/$id': typeof PublicMagazineIdRoute
   '/payam/$program': typeof PublicPayamProgramRoute
   '/publications/$bookId': typeof PublicPublicationsBookIdRouteWithChildren
+  '/register/$slug': typeof PublicRegisterSlugRoute
   '/short-courses/$slug': typeof PublicShortCoursesSlugRoute
   '/short-courses/enroll': typeof PublicShortCoursesEnrollRoute
   '/admin/': typeof AdminAdminIndexRoute
@@ -325,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/magazine/': typeof PublicMagazineIndexRoute
   '/news-media/': typeof PublicNewsMediaIndexRoute
   '/publications/': typeof PublicPublicationsIndexRoute
+  '/register/': typeof PublicRegisterIndexRoute
   '/research/': typeof PublicResearchIndexRoute
   '/shah-waliullah-portal/': typeof PublicShahWaliullahPortalIndexRoute
   '/short-courses/': typeof PublicShortCoursesIndexRoute
@@ -349,8 +377,10 @@ export interface FileRoutesByTo {
   '/donate': typeof PublicDonateRoute
   '/faq': typeof PublicFaqRoute
   '/membership': typeof PublicMembershipRoute
+  '/admin/bookings': typeof AdminAdminBookingsRoute
   '/admin/books': typeof AdminAdminBooksRoute
   '/admin/events': typeof AdminAdminEventsRoute
+  '/admin/forms': typeof AdminAdminFormsRoute
   '/admin/magazines': typeof AdminAdminMagazinesRoute
   '/admin/news': typeof AdminAdminNewsRoute
   '/admin/patrons': typeof AdminAdminPatronsRoute
@@ -359,6 +389,7 @@ export interface FileRoutesByTo {
   '/administration/patrons': typeof PublicAdministrationPatronsRoute
   '/magazine/$id': typeof PublicMagazineIdRoute
   '/payam/$program': typeof PublicPayamProgramRoute
+  '/register/$slug': typeof PublicRegisterSlugRoute
   '/short-courses/$slug': typeof PublicShortCoursesSlugRoute
   '/short-courses/enroll': typeof PublicShortCoursesEnrollRoute
   '/admin': typeof AdminAdminIndexRoute
@@ -369,6 +400,7 @@ export interface FileRoutesByTo {
   '/magazine': typeof PublicMagazineIndexRoute
   '/news-media': typeof PublicNewsMediaIndexRoute
   '/publications': typeof PublicPublicationsIndexRoute
+  '/register': typeof PublicRegisterIndexRoute
   '/research': typeof PublicResearchIndexRoute
   '/shah-waliullah-portal': typeof PublicShahWaliullahPortalIndexRoute
   '/short-courses': typeof PublicShortCoursesIndexRoute
@@ -396,8 +428,10 @@ export interface FileRoutesById {
   '/_public/faq': typeof PublicFaqRoute
   '/_public/membership': typeof PublicMembershipRoute
   '/_public/': typeof PublicIndexRoute
+  '/_admin/admin/bookings': typeof AdminAdminBookingsRoute
   '/_admin/admin/books': typeof AdminAdminBooksRoute
   '/_admin/admin/events': typeof AdminAdminEventsRoute
+  '/_admin/admin/forms': typeof AdminAdminFormsRoute
   '/_admin/admin/magazines': typeof AdminAdminMagazinesRoute
   '/_admin/admin/news': typeof AdminAdminNewsRoute
   '/_admin/admin/patrons': typeof AdminAdminPatronsRoute
@@ -407,6 +441,7 @@ export interface FileRoutesById {
   '/_public/magazine/$id': typeof PublicMagazineIdRoute
   '/_public/payam/$program': typeof PublicPayamProgramRoute
   '/_public/publications/$bookId': typeof PublicPublicationsBookIdRouteWithChildren
+  '/_public/register/$slug': typeof PublicRegisterSlugRoute
   '/_public/short-courses/$slug': typeof PublicShortCoursesSlugRoute
   '/_public/short-courses/enroll': typeof PublicShortCoursesEnrollRoute
   '/_admin/admin/': typeof AdminAdminIndexRoute
@@ -417,6 +452,7 @@ export interface FileRoutesById {
   '/_public/magazine/': typeof PublicMagazineIndexRoute
   '/_public/news-media/': typeof PublicNewsMediaIndexRoute
   '/_public/publications/': typeof PublicPublicationsIndexRoute
+  '/_public/register/': typeof PublicRegisterIndexRoute
   '/_public/research/': typeof PublicResearchIndexRoute
   '/_public/shah-waliullah-portal/': typeof PublicShahWaliullahPortalIndexRoute
   '/_public/short-courses/': typeof PublicShortCoursesIndexRoute
@@ -443,8 +479,10 @@ export interface FileRouteTypes {
     | '/donate'
     | '/faq'
     | '/membership'
+    | '/admin/bookings'
     | '/admin/books'
     | '/admin/events'
+    | '/admin/forms'
     | '/admin/magazines'
     | '/admin/news'
     | '/admin/patrons'
@@ -454,6 +492,7 @@ export interface FileRouteTypes {
     | '/magazine/$id'
     | '/payam/$program'
     | '/publications/$bookId'
+    | '/register/$slug'
     | '/short-courses/$slug'
     | '/short-courses/enroll'
     | '/admin/'
@@ -464,6 +503,7 @@ export interface FileRouteTypes {
     | '/magazine/'
     | '/news-media/'
     | '/publications/'
+    | '/register/'
     | '/research/'
     | '/shah-waliullah-portal/'
     | '/short-courses/'
@@ -488,8 +528,10 @@ export interface FileRouteTypes {
     | '/donate'
     | '/faq'
     | '/membership'
+    | '/admin/bookings'
     | '/admin/books'
     | '/admin/events'
+    | '/admin/forms'
     | '/admin/magazines'
     | '/admin/news'
     | '/admin/patrons'
@@ -498,6 +540,7 @@ export interface FileRouteTypes {
     | '/administration/patrons'
     | '/magazine/$id'
     | '/payam/$program'
+    | '/register/$slug'
     | '/short-courses/$slug'
     | '/short-courses/enroll'
     | '/admin'
@@ -508,6 +551,7 @@ export interface FileRouteTypes {
     | '/magazine'
     | '/news-media'
     | '/publications'
+    | '/register'
     | '/research'
     | '/shah-waliullah-portal'
     | '/short-courses'
@@ -534,8 +578,10 @@ export interface FileRouteTypes {
     | '/_public/faq'
     | '/_public/membership'
     | '/_public/'
+    | '/_admin/admin/bookings'
     | '/_admin/admin/books'
     | '/_admin/admin/events'
+    | '/_admin/admin/forms'
     | '/_admin/admin/magazines'
     | '/_admin/admin/news'
     | '/_admin/admin/patrons'
@@ -545,6 +591,7 @@ export interface FileRouteTypes {
     | '/_public/magazine/$id'
     | '/_public/payam/$program'
     | '/_public/publications/$bookId'
+    | '/_public/register/$slug'
     | '/_public/short-courses/$slug'
     | '/_public/short-courses/enroll'
     | '/_admin/admin/'
@@ -555,6 +602,7 @@ export interface FileRouteTypes {
     | '/_public/magazine/'
     | '/_public/news-media/'
     | '/_public/publications/'
+    | '/_public/register/'
     | '/_public/research/'
     | '/_public/shah-waliullah-portal/'
     | '/_public/short-courses/'
@@ -699,6 +747,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/admin/bookings': {
+      id: '/_admin/admin/bookings'
+      path: '/admin/bookings'
+      fullPath: '/admin/bookings'
+      preLoaderRoute: typeof AdminAdminBookingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/admin/books': {
       id: '/_admin/admin/books'
       path: '/admin/books'
@@ -711,6 +766,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/events'
       fullPath: '/admin/events'
       preLoaderRoute: typeof AdminAdminEventsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/forms': {
+      id: '/_admin/admin/forms'
+      path: '/admin/forms'
+      fullPath: '/admin/forms'
+      preLoaderRoute: typeof AdminAdminFormsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_admin/admin/magazines': {
@@ -825,6 +887,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicPublicationsBookIdRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/_public/register/': {
+      id: '/_public/register/'
+      path: '/register'
+      fullPath: '/register/'
+      preLoaderRoute: typeof PublicRegisterIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/register/$slug': {
+      id: '/_public/register/$slug'
+      path: '/register/$slug'
+      fullPath: '/register/$slug'
+      preLoaderRoute: typeof PublicRegisterSlugRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/_public/research/': {
       id: '/_public/research/'
       path: '/research'
@@ -898,8 +974,10 @@ interface AdminRouteChildren {
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminNewsletterRoute: typeof AdminNewsletterRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
+  AdminAdminBookingsRoute: typeof AdminAdminBookingsRoute
   AdminAdminBooksRoute: typeof AdminAdminBooksRoute
   AdminAdminEventsRoute: typeof AdminAdminEventsRoute
+  AdminAdminFormsRoute: typeof AdminAdminFormsRoute
   AdminAdminMagazinesRoute: typeof AdminAdminMagazinesRoute
   AdminAdminNewsRoute: typeof AdminAdminNewsRoute
   AdminAdminPatronsRoute: typeof AdminAdminPatronsRoute
@@ -915,8 +993,10 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminMessagesRoute: AdminMessagesRoute,
   AdminNewsletterRoute: AdminNewsletterRoute,
   AdminOrdersRoute: AdminOrdersRoute,
+  AdminAdminBookingsRoute: AdminAdminBookingsRoute,
   AdminAdminBooksRoute: AdminAdminBooksRoute,
   AdminAdminEventsRoute: AdminAdminEventsRoute,
+  AdminAdminFormsRoute: AdminAdminFormsRoute,
   AdminAdminMagazinesRoute: AdminAdminMagazinesRoute,
   AdminAdminNewsRoute: AdminAdminNewsRoute,
   AdminAdminPatronsRoute: AdminAdminPatronsRoute,
@@ -958,6 +1038,7 @@ interface PublicRouteChildren {
   PublicMagazineIdRoute: typeof PublicMagazineIdRoute
   PublicPayamProgramRoute: typeof PublicPayamProgramRoute
   PublicPublicationsBookIdRoute: typeof PublicPublicationsBookIdRouteWithChildren
+  PublicRegisterSlugRoute: typeof PublicRegisterSlugRoute
   PublicShortCoursesSlugRoute: typeof PublicShortCoursesSlugRoute
   PublicShortCoursesEnrollRoute: typeof PublicShortCoursesEnrollRoute
   PublicAcademicIndexRoute: typeof PublicAcademicIndexRoute
@@ -967,6 +1048,7 @@ interface PublicRouteChildren {
   PublicMagazineIndexRoute: typeof PublicMagazineIndexRoute
   PublicNewsMediaIndexRoute: typeof PublicNewsMediaIndexRoute
   PublicPublicationsIndexRoute: typeof PublicPublicationsIndexRoute
+  PublicRegisterIndexRoute: typeof PublicRegisterIndexRoute
   PublicResearchIndexRoute: typeof PublicResearchIndexRoute
   PublicShahWaliullahPortalIndexRoute: typeof PublicShahWaliullahPortalIndexRoute
   PublicShortCoursesIndexRoute: typeof PublicShortCoursesIndexRoute
@@ -985,6 +1067,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicMagazineIdRoute: PublicMagazineIdRoute,
   PublicPayamProgramRoute: PublicPayamProgramRoute,
   PublicPublicationsBookIdRoute: PublicPublicationsBookIdRouteWithChildren,
+  PublicRegisterSlugRoute: PublicRegisterSlugRoute,
   PublicShortCoursesSlugRoute: PublicShortCoursesSlugRoute,
   PublicShortCoursesEnrollRoute: PublicShortCoursesEnrollRoute,
   PublicAcademicIndexRoute: PublicAcademicIndexRoute,
@@ -994,6 +1077,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicMagazineIndexRoute: PublicMagazineIndexRoute,
   PublicNewsMediaIndexRoute: PublicNewsMediaIndexRoute,
   PublicPublicationsIndexRoute: PublicPublicationsIndexRoute,
+  PublicRegisterIndexRoute: PublicRegisterIndexRoute,
   PublicResearchIndexRoute: PublicResearchIndexRoute,
   PublicShahWaliullahPortalIndexRoute: PublicShahWaliullahPortalIndexRoute,
   PublicShortCoursesIndexRoute: PublicShortCoursesIndexRoute,
