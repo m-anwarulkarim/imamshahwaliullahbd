@@ -215,6 +215,27 @@ export default {
 
     const cfEnv = (env && typeof env === "object" ? env : getCfEnv()) as CfEnv;
 
+    // Dedicated seminar subdomain: automatically route root to the latest active registration form
+    if (
+      url.hostname.toLowerCase() === "seminar.imamshahwaliullahbd.com" &&
+      (url.pathname === "/" || url.pathname === "")
+    ) {
+      let targetSlug = "intellectual-seminar-2026";
+      try {
+        if (cfEnv.DB) {
+          const activeForm = await cfEnv.DB.prepare(
+            "SELECT slug FROM booking_forms WHERE is_active = 1 ORDER BY created_at DESC LIMIT 1"
+          ).first<{ slug: string }>();
+          if (activeForm?.slug) {
+            targetSlug = activeForm.slug;
+          }
+        }
+      } catch (e) {
+        console.warn("Seminar subdomain lookup fallback:", e);
+      }
+      return Response.redirect(new URL(`/register/${targetSlug}`, url.origin).toString(), 302);
+    }
+
     // Handle API routes directly — TanStack Start's createServerFileRoute
     // does not exist in the installed package, so these must be intercepted here.
     try {
