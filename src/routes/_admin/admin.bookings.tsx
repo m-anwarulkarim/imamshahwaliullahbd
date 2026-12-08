@@ -225,7 +225,7 @@ function AdminBookingsPage() {
           error={submissionsQ.error}
           retry={() => submissionsQ.refetch()}
           searchText={(r) =>
-            `${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.idNumber ?? ""} ${r.transactionId ?? ""} ${r.senderNumber ?? ""} ${r.formTitle} ${r.source ?? ""}`
+            `${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.previousInstitution ?? ""} ${r.address ?? ""} ${r.idNumber ?? ""} ${r.transactionId ?? ""} ${r.senderNumber ?? ""} ${r.formTitle} ${r.source ?? ""}`
           }
           extra={
             <div className="flex flex-wrap items-center gap-2 max-w-full">
@@ -276,6 +276,8 @@ function AdminBookingsPage() {
             "পিতার নাম": r.fatherName ?? "",
             "মোবাইল": r.phone,
             "প্রতিষ্ঠান": r.institution ?? "",
+            "পূর্বের মাদরাসা": r.previousInstitution ?? "",
+            "ঠিকানা": r.address ?? "",
             "ক্যাটাগরি": r.category ?? "",
             "আইডি ধরন":
               r.idType === "nid"
@@ -539,8 +541,16 @@ function AdminBookingsPage() {
                 </div>
                 {activeRow.institution && (
                   <div className="flex justify-between gap-4 px-3.5 py-2.5">
-                    <dt className="text-slate-500">প্রতিষ্ঠান</dt>
+                    <dt className="text-slate-500">বর্তমান প্রতিষ্ঠান</dt>
                     <dd className="text-right text-slate-800">{activeRow.institution}</dd>
+                  </div>
+                )}
+                {activeRow.previousInstitution && (
+                  <div className="flex justify-between gap-4 px-3.5 py-2.5">
+                    <dt className="text-slate-500">পূর্বের মাদরাসা</dt>
+                    <dd className="text-right text-slate-800">
+                      {activeRow.previousInstitution}
+                    </dd>
                   </div>
                 )}
                 {activeRow.category && (

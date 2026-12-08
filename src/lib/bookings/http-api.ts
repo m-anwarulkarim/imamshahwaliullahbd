@@ -179,6 +179,9 @@ export async function handlePublicFormsApiRequest(
     const phone = String(p["phone"] ?? p["mobile"] ?? "").trim();
     const email = String(p["email"] ?? "").trim();
     const institution = String(p["institution"] ?? "").trim();
+    const previousInstitution = String(
+      p["previousInstitution"] ?? p["previous_institution"] ?? p["previousMadrasa"] ?? ""
+    ).trim();
     const address = String(p["address"] ?? "").trim();
     const category = String(p["category"] ?? "").trim();
     const notes = String(p["notes"] ?? body["notes"] ?? "").trim();
@@ -256,6 +259,7 @@ export async function handlePublicFormsApiRequest(
       phone,
       email: email || null,
       institution: institution || null,
+      previousInstitution: previousInstitution || null,
       address: address || null,
       category: category || null,
       photoUrl,

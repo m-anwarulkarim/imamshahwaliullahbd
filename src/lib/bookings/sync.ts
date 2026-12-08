@@ -30,6 +30,7 @@ export function buildSanitizedPartnerPayload(
     | "phone"
     | "email"
     | "institution"
+    | "previousInstitution"
     | "address"
     | "category"
     | "photoUrl"
@@ -55,6 +56,7 @@ export function buildSanitizedPartnerPayload(
       phone: submission.phone,
       email: submission.email ?? null,
       institution: submission.institution ?? null,
+      previousInstitution: submission.previousInstitution ?? null,
       address: submission.address ?? null,
       category: submission.category ?? null,
       idType: submission.idType ?? null,

@@ -94,6 +94,7 @@ interface SubmittedReceipt {
   fullName: string;
   phone: string;
   institution: string;
+  previousInstitution: string;
   address: string;
   photoUrl: string | null;
 }
@@ -161,6 +162,7 @@ function StandaloneBookingLandingPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [institution, setInstitution] = useState("");
+  const [previousInstitution, setPreviousInstitution] = useState("");
   const [districtEn, setDistrictEn] = useState("");
   const [thanaEn, setThanaEn] = useState("");
   const [villageArea, setVillageArea] = useState("");
@@ -407,6 +409,7 @@ function StandaloneBookingLandingPage() {
           phone,
           email,
           institution,
+          previousInstitution,
           address: composedAddress,
           category: selectedCategory,
           photoDataUrl,
@@ -428,6 +431,7 @@ function StandaloneBookingLandingPage() {
         fullName: res.fullName,
         phone: res.phone,
         institution: res.institution,
+        previousInstitution: previousInstitution.trim(),
         address: composedAddress,
         photoUrl: res.photoUrl ?? (photoDataUrl || null),
       });
@@ -458,6 +462,7 @@ function StandaloneBookingLandingPage() {
     setPhone("");
     setEmail("");
     setInstitution("");
+    setPreviousInstitution("");
     setDistrictEn("");
     setThanaEn("");
     setVillageArea("");
@@ -689,10 +694,21 @@ function StandaloneBookingLandingPage() {
                 {receipt.institution && (
                   <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 sm:col-span-2">
                     <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
-                      {isEn ? "Institution" : "প্রতিষ্ঠান"}
+                      {isEn ? "Current Institution" : "বর্তমান প্রতিষ্ঠান"}
                     </p>
                     <p className="mt-0.5 font-semibold text-slate-800 break-words">
                       {receipt.institution}
+                    </p>
+                  </div>
+                )}
+
+                {receipt.previousInstitution && (
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 sm:col-span-2">
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                      {isEn ? "Previous Madrasa" : "পূর্বের মাদরাসা"}
+                    </p>
+                    <p className="mt-0.5 font-medium text-slate-800 break-words">
+                      {receipt.previousInstitution}
                     </p>
                   </div>
                 )}
@@ -1102,27 +1118,55 @@ function StandaloneBookingLandingPage() {
                     </div>
                   </div>
 
-                  {/* Institution */}
+                  {/* Current Institution & Previous Madrasa */}
                   {form.showInstitution && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="institution" className="text-xs font-semibold text-slate-700">
-                        {isEn ? "Current Institution" : "যে প্রতিষ্ঠানে অধ্যয়নরত"}{" "}
-                        <span className="text-rose-500">*</span>
-                      </Label>
-                      <div className="relative">
-                        <Building2 className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                        <Input
-                          id="institution"
-                          required
-                          value={institution}
-                          onChange={(e) => setInstitution(e.target.value)}
-                          placeholder={
-                            isEn
-                              ? "University / College / Madrasa & Department"
-                              : "বিশ্ববিদ্যালয় / কলেজ / মাদরাসার নাম ও বিভাগ"
-                          }
-                          className={cn(inputCls, "pl-10")}
-                        />
+                    <div className="space-y-4">
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="institution"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          {isEn ? "Current Institution" : "বর্তমানে যে প্রতিষ্ঠানে অধ্যয়নরত"}{" "}
+                          <span className="text-rose-500">*</span>
+                        </Label>
+                        <div className="relative">
+                          <Building2 className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                          <Input
+                            id="institution"
+                            required
+                            value={institution}
+                            onChange={(e) => setInstitution(e.target.value)}
+                            placeholder={
+                              isEn
+                                ? "University / College / Madrasa & Department"
+                                : "বিশ্ববিদ্যালয় / কলেজ / মাদরাসার নাম ও বিভাগ"
+                            }
+                            className={cn(inputCls, "pl-10")}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="previousInstitution"
+                          className="text-xs font-semibold text-slate-700"
+                        >
+                          {isEn ? "Previous Madrasa" : "পূর্বে যে মাদরাসায় পড়েছেন"}
+                        </Label>
+                        <div className="relative">
+                          <Building2 className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                          <Input
+                            id="previousInstitution"
+                            value={previousInstitution}
+                            onChange={(e) => setPreviousInstitution(e.target.value)}
+                            placeholder={
+                              isEn
+                                ? "Name of your previous Qawmi / Alia Madrasa"
+                                : "আপনার পূর্বের কওমী / আলিয়া মাদরাসার নাম লিখুন"
+                            }
+                            className={cn(inputCls, "pl-10")}
+                          />
+                        </div>
                       </div>
                     </div>
                   )}

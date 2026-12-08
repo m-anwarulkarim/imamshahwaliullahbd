@@ -41,6 +41,7 @@ export const bookingSubmissions = sqliteTable("booking_submissions", {
   phone: text("phone").notNull(),
   email: text("email"),
   institution: text("institution"),
+  previousInstitution: text("previous_institution"),
   address: text("address"),
   category: text("category"),
   photoUrl: text("photo_url"),
