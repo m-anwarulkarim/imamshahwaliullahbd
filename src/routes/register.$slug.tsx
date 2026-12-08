@@ -348,7 +348,7 @@ function StandaloneBookingLandingPage() {
         </div>
       </header>
 
-      {/* Executive Landing Hero */}
+      {/* Compact Executive Landing Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#082f1d] via-[#0d462b] to-[#115937] text-white">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.07]"
@@ -357,10 +357,10 @@ function StandaloneBookingLandingPage() {
               "radial-gradient(circle at 20% 20%, #d4af37 0%, transparent 45%), radial-gradient(circle at 85% 30%, #34d399 0%, transparent 40%)",
           }}
         />
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-10 pb-20 md:pt-14 md:pb-24">
-          <div className="flex flex-wrap items-center gap-2.5 mb-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#082f1d] shadow-xs">
-              <Sparkles className="h-3.5 w-3.5" />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-7 pb-14 md:pt-10 md:pb-16">
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] px-3 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#082f1d]">
+              <Sparkles className="h-3 w-3" />
               {isClosed
                 ? isEn
                   ? "Registration Closed"
@@ -369,75 +369,54 @@ function StandaloneBookingLandingPage() {
                   ? "Registration Open"
                   : "নিবন্ধন চলছে"}
             </span>
-            {displayOrganizer && (
-              <span className="rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium text-emerald-50">
-                {isEn ? "Organized by: " : "আয়োজনে: "}
-                {displayOrganizer}
+            {form.feeAmount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#d4af37]/45 bg-[#d4af37]/15 px-3 py-0.5 text-[11px] font-bold text-[#f7de83]">
+                {isEn ? `Fee: ৳${form.feeAmount}` : `ফি: ${form.feeAmount} টাকা`}
               </span>
             )}
           </div>
 
-          <h1 className="max-w-4xl text-2xl sm:text-4xl md:text-[2.65rem] font-extrabold leading-[1.2] tracking-tight text-white">
+          <h1 className="max-w-3xl text-xl sm:text-3xl md:text-4xl font-extrabold leading-snug tracking-tight text-white">
             {displayTitle}
           </h1>
 
-          {displayTheme && (
-            <div className="mt-5 max-w-4xl rounded-2xl border border-[#d4af37]/30 bg-white/[0.06] px-5 py-4 backdrop-blur-xs">
-              <p className="text-xs sm:text-sm md:text-[15px] leading-relaxed text-emerald-50/95">
-                <span className="font-semibold text-[#f3d46b] uppercase tracking-wider text-[11px] mr-2">
-                  {isEn ? "Theme:" : "মূল প্রতিপাদ্য:"}
-                </span>
-                “{displayTheme}”
-              </p>
-            </div>
-          )}
-
-          {displayDescription && (
-            <p className="mt-4 max-w-3xl text-sm sm:text-base text-emerald-100/80 leading-relaxed">
-              {displayDescription}
-            </p>
-          )}
-
-          <div className="mt-7 flex flex-wrap gap-3 text-xs sm:text-sm">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-emerald-100/85">
             {displayDate && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-emerald-50">
-                <Calendar className="h-4 w-4 text-[#f3d46b]" />
-                <span>{displayDate}</span>
-              </div>
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-[#f3d46b]" />
+                {displayDate}
+              </span>
             )}
             {displayLocation && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-emerald-50">
-                <MapPin className="h-4 w-4 text-[#f3d46b]" />
-                <span>{displayLocation}</span>
-              </div>
-            )}
-            <div className="inline-flex items-center gap-2 rounded-xl border border-[#d4af37]/45 bg-[#d4af37]/15 px-4 py-2 font-bold text-[#f7de83]">
-              <CreditCard className="h-4 w-4" />
-              <span>
-                {form.feeAmount > 0
-                  ? isEn
-                    ? `Registration Fee: ৳${form.feeAmount}`
-                    : `নিবন্ধন ফি: ${form.feeAmount} টাকা`
-                  : isEn
-                    ? "Free Registration"
-                    : "বিনামূল্যে নিবন্ধন"}
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-[#f3d46b]" />
+                {displayLocation}
               </span>
-            </div>
+            )}
             {form.seatLimit && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-emerald-50">
-                <Users className="h-4 w-4 text-[#f3d46b]" />
-                <span>
-                  {isEn ? "Seats: " : "আসন: "}
-                  {form.submissionCount} / {form.seatLimit}
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 text-[#f3d46b]" />
+                {form.submissionCount}/{form.seatLimit}
+              </span>
             )}
           </div>
+
+          {!isClosed && !receipt && (
+            <div className="mt-4 lg:hidden">
+              <a
+                href="#registration-form"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#0b3b24] shadow-sm hover:bg-emerald-50 transition-colors"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#0f5132]" />
+                {isEn ? "Jump to Registration Form" : "সরাসরি নিবন্ধন ফর্মে যান"}
+              </a>
+            </div>
+          )}
         </div>
       </section>
 
       {/* Main Two-Column Content */}
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 -mt-10 pb-20 relative z-10">
+      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 -mt-8 pb-16 relative z-10">
         {receipt ? (
           /* Success Digital Registration Slip */
           <div className="mx-auto max-w-2xl rounded-3xl border border-emerald-200/80 bg-white p-6 sm:p-10 shadow-xl shadow-slate-900/5">
@@ -550,8 +529,27 @@ function StandaloneBookingLandingPage() {
           </div>
         ) : (
           <div className="grid gap-6 lg:gap-8 lg:grid-cols-[0.95fr_1.25fr] items-start">
-            {/* Left Column: Eligibility + Payment Card */}
-            <div className="space-y-6 lg:sticky lg:top-20">
+            {/* Left Column: Theme + Eligibility + Payment Card */}
+            <div className="space-y-5 lg:sticky lg:top-20">
+              {displayTheme && (
+                <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0f5132] mb-2">
+                    {isEn ? "Seminar Theme" : "মূল প্রতিপাদ্য"}
+                  </p>
+                  <p className="text-sm leading-relaxed text-slate-700 font-medium">
+                    “{displayTheme}”
+                  </p>
+                  {displayOrganizer && (
+                    <p className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                      <span className="font-semibold text-slate-700">
+                        {isEn ? "Organized by: " : "আয়োজনে: "}
+                      </span>
+                      {displayOrganizer}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {eligibilityList.length > 0 && (
                 <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
                   <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
@@ -639,7 +637,10 @@ function StandaloneBookingLandingPage() {
             </div>
 
             {/* Right Column: Clean Executive Registration Form */}
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xl shadow-slate-900/[0.04]">
+            <div
+              id="registration-form"
+              className="scroll-mt-20 rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xl shadow-slate-900/[0.04]"
+            >
               <div className="pb-5 border-b border-slate-100">
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
                   {isEn ? "Registration Form" : "নিবন্ধন ফরম"}
