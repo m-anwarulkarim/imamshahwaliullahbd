@@ -29,6 +29,8 @@ import {
   BookOpen,
   Award,
   UtensilsCrossed,
+  ArrowRight,
+  Quote,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -676,13 +678,19 @@ function StandaloneBookingLandingPage() {
           </div>
 
           {!isClosed && !receipt && (
-            <div className="mt-4 lg:hidden">
+            <div className="mt-5 lg:hidden">
               <a
                 href="#registration-form"
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#5e1f10] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#47160b] transition-colors"
+                className="group relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-[#d4af37]/45 bg-gradient-to-r from-[#5e1f10] via-[#762916] to-[#5e1f10] px-6 py-3 text-sm font-bold tracking-wide text-white shadow-md shadow-[#5e1f10]/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#5e1f10]/30 active:scale-[0.99]"
               >
-                <CheckCircle2 className="h-4 w-4 text-[#ffd84d] shrink-0" />
-                {isEn ? "Jump to Registration Form" : "সরাসরি নিবন্ধন ফর্মে যান"}
+                <span
+                  className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                  style={{ animation: "iswdriGoldSheen 4.5s ease-in-out infinite" }}
+                />
+                <span className="relative flex items-center gap-2">
+                  <span>{isEn ? "Register Now" : "এখনই নিবন্ধন করুন"}</span>
+                  <ArrowRight className="h-4 w-4 text-[#ffd84d] transition-transform duration-300 group-hover:translate-x-1" />
+                </span>
               </a>
             </div>
           )}
@@ -901,21 +909,28 @@ function StandaloneBookingLandingPage() {
             {/* Left Column: Theme + Eligibility + Payment Card */}
             <div className="min-w-0 space-y-4 sm:space-y-5 lg:sticky lg:top-20">
               {displayTheme && (
-                <div className="rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-white p-4 sm:p-6 shadow-xs">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#7a2815] mb-2">
-                    {isEn ? "Seminar Theme" : "মূল প্রতিপাদ্য"}
-                  </p>
-                  <p className="text-xs sm:text-sm leading-relaxed text-slate-700 font-medium break-words">
-                    “{displayTheme}”
-                  </p>
-                  {displayOrganizer && !isSeminar2026 && (
-                    <p className="mt-3 pt-3 border-t border-stone-100 text-xs text-slate-500">
-                      <span className="font-semibold text-slate-700">
-                        {isEn ? "Organized by: " : "আয়োজনে: "}
-                      </span>
-                      {displayOrganizer}
-                    </p>
-                  )}
+                <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200/90 bg-gradient-to-br from-white via-[#fdfbf7] to-[#f7f1e7] p-5 sm:p-6 shadow-sm">
+                  <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#5e1f10] via-[#d4af37] to-[#5e1f10]" />
+                  <Quote className="pointer-events-none absolute right-4 top-4 h-10 w-10 text-[#d4af37]/20" />
+                  <div className="relative pl-2">
+                    <div className="flex items-center gap-2 mb-2.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#5e1f10]" />
+                      <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#7a2815]">
+                        {isEn ? "Seminar Theme" : "মূল প্রতিপাদ্য"}
+                      </p>
+                    </div>
+                    <blockquote className="text-[13.5px] sm:text-[15px] leading-[1.75] text-slate-800 font-semibold tracking-[-0.01em] break-words">
+                      “{displayTheme}”
+                    </blockquote>
+                    {displayOrganizer && !isSeminar2026 && (
+                      <p className="mt-3.5 pt-3 border-t border-stone-200/70 text-xs text-slate-500">
+                        <span className="font-semibold text-slate-700">
+                          {isEn ? "Organized by: " : "আয়োজনে: "}
+                        </span>
+                        {displayOrganizer}
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -1674,18 +1689,24 @@ function StandaloneBookingLandingPage() {
                     type="submit"
                     size="lg"
                     disabled={submitting || uploadingImage}
-                    className="w-full h-12 rounded-xl bg-[#5e1f10] hover:bg-[#47160b] text-white text-sm sm:text-base font-bold shadow-lg shadow-[#5e1f10]/20 transition-all"
+                    className="group relative w-full h-12 overflow-hidden rounded-xl border border-[#d4af37]/45 bg-gradient-to-r from-[#5e1f10] via-[#762916] to-[#5e1f10] text-white text-sm sm:text-base font-bold tracking-wide shadow-lg shadow-[#5e1f10]/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-[#5e1f10]/30 active:scale-[0.99] disabled:hover:translate-y-0"
                   >
+                    {!submitting && (
+                      <span
+                        className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                        style={{ animation: "iswdriGoldSheen 4.5s ease-in-out infinite" }}
+                      />
+                    )}
                     {submitting ? (
-                      <>
+                      <span className="relative inline-flex items-center">
                         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                         {isEn ? "Submitting Registration..." : "নিবন্ধন জমা হচ্ছে..."}
-                      </>
+                      </span>
                     ) : (
-                      <>
-                        <CheckCircle2 className="mr-2 h-5 w-5" />
-                        {isEn ? "Complete Registration" : "নিবন্ধন নিশ্চিত করুন"}
-                      </>
+                      <span className="relative inline-flex items-center gap-2">
+                        <span>{isEn ? "Register Now" : "নিবন্ধন সম্পন্ন করুন"}</span>
+                        <ArrowRight className="h-4 w-4 text-[#ffd84d] transition-transform duration-300 group-hover:translate-x-1" />
+                      </span>
                     )}
                   </Button>
                 </form>
