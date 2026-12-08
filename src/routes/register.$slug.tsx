@@ -527,6 +527,89 @@ function StandaloneBookingLandingPage() {
         </div>
       </header>
 
+      {/* Royal Joint Organizers Banner (Color-matched to Poster: Deep Maroon & Gold) */}
+      {isSeminar2026 && (
+        <section
+          className={cn(
+            "relative overflow-hidden border-y border-[#d4af37]/50 bg-gradient-to-r from-[#451409] via-[#5e1f10] to-[#451409] text-white shadow-lg",
+            receipt && "print:hidden"
+          )}
+        >
+          <style>{`
+            @keyframes iswdriGoldSheen {
+              0% { transform: translateX(-120%); }
+              55%, 100% { transform: translateX(220%); }
+            }
+            @keyframes iswdriFadeRise {
+              from { opacity: 0; transform: translateY(8px); }
+              to { opacity: 1; transform: translateY(0); }
+            }
+          `}</style>
+
+          {/* Subtle Animated Golden Light Sweep along Top Edge */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden bg-[#d4af37]/25">
+            <div
+              className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#ffe27a] to-transparent"
+              style={{ animation: "iswdriGoldSheen 6s ease-in-out infinite" }}
+            />
+          </div>
+
+          {/* Ambient Radial Warmth */}
+          <div
+            className="pointer-events-none absolute inset-0 opacity-25"
+            style={{
+              backgroundImage:
+                "radial-gradient(ellipse at 50% 0%, #f5c82e 0%, transparent 65%)",
+            }}
+          />
+
+          <div
+            className="relative mx-auto max-w-6xl px-3.5 sm:px-6 py-3.5 sm:py-5"
+            style={{ animation: "iswdriFadeRise 0.65s ease-out both" }}
+          >
+            {/* Centered "আয়োজনে" / "Jointly Organized By" Heading */}
+            <div className="flex items-center justify-center gap-3 mb-2.5 sm:mb-3">
+              <span className="h-px w-10 sm:w-16 bg-gradient-to-r from-transparent to-[#f5c82e]/70" />
+              <span className="text-[11px] sm:text-xs font-bold tracking-[0.14em] uppercase text-amber-50/95">
+                {isEn ? "Jointly Organized By" : "আয়োজনে"}
+              </span>
+              <span className="h-px w-10 sm:w-16 bg-gradient-to-l from-transparent to-[#f5c82e]/70" />
+            </div>
+
+            {/* Two-Column Symmetrical Organizations Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-6 text-center">
+              {/* Left Organization: Payam-e-Insaniyat Bangladesh */}
+              <div className="group px-2 py-0.5 transition-transform duration-300 hover:-translate-y-0.5">
+                <h2 className="text-base sm:text-xl md:text-[22px] font-extrabold tracking-tight text-[#ffd84d] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] leading-snug">
+                  {isEn ? "Payam-e-Insaniyat Bangladesh" : "পয়ামে ইনসানিয়াত বাংলাদেশ"}
+                </h2>
+                <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs md:text-[13px] font-medium text-amber-50/90 leading-relaxed">
+                  {isEn
+                    ? "Dawah Organization Founded by Hazrat Abul Hasan Ali Nadwi (Rah.)"
+                    : "হযরত আবুল হাসান আলী নদভী রহ. প্রতিষ্ঠিত দাওয়াতী সংগঠন"}
+                </p>
+              </div>
+
+              {/* Center Divider (Vertical on Desktop, Horizontal on Mobile) */}
+              <div className="hidden md:block w-[2px] h-12 rounded-full bg-gradient-to-b from-transparent via-[#ffd84d]/80 to-transparent" />
+              <div className="md:hidden h-px w-2/3 mx-auto bg-gradient-to-r from-transparent via-[#ffd84d]/55 to-transparent" />
+
+              {/* Right Organization: Bangladesh Jamiatul Musliheen */}
+              <div className="group px-2 py-0.5 transition-transform duration-300 hover:-translate-y-0.5">
+                <h2 className="text-base sm:text-xl md:text-[22px] font-extrabold tracking-tight text-[#ffd84d] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] leading-snug">
+                  {isEn ? "Bangladesh Jamiatul Musliheen" : "বাংলাদেশ জমিয়াতুল মুছলিহীন"}
+                </h2>
+                <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs md:text-[13px] font-medium text-amber-50/90 leading-relaxed">
+                  {isEn
+                    ? "Islamic Organization Founded by Hazrat Qayed Saheb Huzur (Rah.)"
+                    : "হযরত কায়েদ ছাহেব হুজুর রহ. প্রতিষ্ঠিত দ্বীনি সংগঠন"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Compact Executive Landing Hero */}
       <section
         className={cn(
