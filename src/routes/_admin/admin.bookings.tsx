@@ -217,7 +217,7 @@ function AdminBookingsPage() {
       </div>
 
       {/* RecordList Table */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-5 shadow-xs overflow-hidden">
         <RecordList<AdminBookingSubmissionRow>
           title="নিবন্ধন তালিকা"
           rows={filteredRows}
@@ -228,11 +228,11 @@ function AdminBookingsPage() {
             `${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.idNumber ?? ""} ${r.transactionId ?? ""} ${r.senderNumber ?? ""} ${r.formTitle} ${r.source ?? ""}`
           }
           extra={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-w-full">
               <select
                 value={selectedFormId}
                 onChange={(e) => setSelectedFormId(e.target.value)}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#5542F6]/20"
+                className="h-9 max-w-full min-w-0 truncate rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#5542F6]/20"
                 aria-label="Filter by form"
               >
                 <option value="all">সকল ফর্ম ({allRows.length})</option>
