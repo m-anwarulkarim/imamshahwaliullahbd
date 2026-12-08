@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -32,6 +32,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Toaster } from "@/components/ui/sonner";
+import { SearchableSelect } from "@/components/SearchableSelect";
+import bdLocationsData from "@/data/bd-locations.json";
 import {
   getBookingFormBySlug,
   submitBooking,
@@ -159,8 +161,35 @@ function StandaloneBookingLandingPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [institution, setInstitution] = useState("");
-  const [address, setAddress] = useState("");
+  const [districtEn, setDistrictEn] = useState("");
+  const [thanaEn, setThanaEn] = useState("");
+  const [villageArea, setVillageArea] = useState("");
   const [categoryIdx, setCategoryIdx] = useState(0);
+
+  const selectedDistrict = useMemo(
+    () => bdLocationsData.find((d) => d.en === districtEn) ?? null,
+    [districtEn]
+  );
+
+  const districtOptions = useMemo(
+    () =>
+      bdLocationsData.map((d) => ({
+        value: d.en,
+        label: isEn ? d.en : d.bn,
+        searchText: `${d.en} ${d.bn}`,
+      })),
+    [isEn]
+  );
+
+  const thanaOptions = useMemo(
+    () =>
+      (selectedDistrict?.thanas ?? []).map((t) => ({
+        value: t.en,
+        label: isEn ? t.en : t.bn,
+        searchText: `${t.en} ${t.bn}`,
+      })),
+    [selectedDistrict, isEn]
+  );
   const [photoDataUrl, setPhotoDataUrl] = useState("");
   const [idType, setIdType] = useState<"" | "nid" | "student_id">("student_id");
   const [idCardDataUrl, setIdCardDataUrl] = useState("");
@@ -330,6 +359,40 @@ function StandaloneBookingLandingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+
+    let composedAddress = "";
+    if (form.showAddress) {
+      if (!districtEn) {
+        const msg = isEn
+          ? "Please select your district."
+          : "অনুগ্রহ করে আপনার জেলা নির্বাচন করুন।";
+        setErrorMsg(msg);
+        toast.error(msg);
+        return;
+      }
+      if (!thanaEn) {
+        const msg = isEn
+          ? "Please select your upazila / thana."
+          : "অনুগ্রহ করে আপনার থানা / উপজেলা নির্বাচন করুন।";
+        setErrorMsg(msg);
+        toast.error(msg);
+        return;
+      }
+      if (!villageArea.trim()) {
+        const msg = isEn
+          ? "Please enter your village / area name."
+          : "অনুগ্রহ করে আপনার গ্রাম / এলাকার নাম লিখুন।";
+        setErrorMsg(msg);
+        toast.error(msg);
+        return;
+      }
+      const distObj = bdLocationsData.find((d) => d.en === districtEn);
+      const thanaObj = distObj?.thanas.find((t) => t.en === thanaEn);
+      const distLabel = distObj ? (isEn ? distObj.en : distObj.bn) : districtEn;
+      const thanaLabel = thanaObj ? (isEn ? thanaObj.en : thanaObj.bn) : thanaEn;
+      composedAddress = [villageArea.trim(), thanaLabel, distLabel].filter(Boolean).join(", ");
+    }
+
     setSubmitting(true);
 
     const selectedCategory =
@@ -344,7 +407,7 @@ function StandaloneBookingLandingPage() {
           phone,
           email,
           institution,
-          address,
+          address: composedAddress,
           category: selectedCategory,
           photoDataUrl,
           idType: form.showIdCard && idCardDataUrl ? idType : "",
@@ -365,7 +428,7 @@ function StandaloneBookingLandingPage() {
         fullName: res.fullName,
         phone: res.phone,
         institution: res.institution,
-        address: address.trim(),
+        address: composedAddress,
         photoUrl: res.photoUrl ?? (photoDataUrl || null),
       });
       toast.success(
@@ -395,7 +458,9 @@ function StandaloneBookingLandingPage() {
     setPhone("");
     setEmail("");
     setInstitution("");
-    setAddress("");
+    setDistrictEn("");
+    setThanaEn("");
+    setVillageArea("");
     setPhotoDataUrl("");
     setIdType("student_id");
     setIdCardDataUrl("");
@@ -922,25 +987,96 @@ function StandaloneBookingLandingPage() {
                     </div>
                   )}
 
-                  {/* Address (shown right here if enabled in Admin) */}
+                  {/* Cascading Address: District -> Upazila/Thana -> Village/Area */}
                   {form.showAddress && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="address" className="text-xs font-semibold text-slate-700">
-                        {isEn ? "Address" : "ঠিকানা"} <span className="text-rose-500">*</span>
-                      </Label>
-                      <div className="relative">
-                        <Home className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                    <div className="space-y-3 rounded-xl sm:rounded-2xl border border-slate-200/75 bg-slate-50/50 p-3.5 sm:p-4">
+                      <div className="flex items-center gap-1.5">
+                        <Home className="h-3.5 w-3.5 text-[#0f5132] shrink-0" />
+                        <span className="text-xs font-bold text-slate-800">
+                          {isEn ? "Address" : "ঠিকানা"}{" "}
+                          <span className="text-rose-500">*</span>
+                        </span>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5 min-w-0">
+                          <Label
+                            htmlFor="address-district"
+                            className="text-[11.5px] font-semibold text-slate-600"
+                          >
+                            {isEn ? "District" : "জেলা"}{" "}
+                            <span className="text-rose-500">*</span>
+                          </Label>
+                          <SearchableSelect
+                            id="address-district"
+                            options={districtOptions}
+                            value={districtEn}
+                            onChange={(val) => {
+                              setDistrictEn(val);
+                              setThanaEn("");
+                            }}
+                            placeholder={isEn ? "Select district" : "জেলা নির্বাচন করুন"}
+                            searchPlaceholder={
+                              isEn ? "Search district..." : "জেলা খুঁজুন (বাংলা / English)..."
+                            }
+                            emptyText={
+                              isEn ? "No district found" : "কোনো জেলা পাওয়া যায়নি"
+                            }
+                          />
+                        </div>
+
+                        <div className="space-y-1.5 min-w-0">
+                          <Label
+                            htmlFor="address-thana"
+                            className="text-[11.5px] font-semibold text-slate-600"
+                          >
+                            {isEn ? "Upazila / Thana" : "থানা / উপজেলা"}{" "}
+                            <span className="text-rose-500">*</span>
+                          </Label>
+                          <SearchableSelect
+                            id="address-thana"
+                            options={thanaOptions}
+                            value={thanaEn}
+                            onChange={setThanaEn}
+                            disabled={!districtEn}
+                            placeholder={
+                              !districtEn
+                                ? isEn
+                                  ? "Select district first"
+                                  : "আগে জেলা নির্বাচন করুন"
+                                : isEn
+                                  ? "Select upazila / thana"
+                                  : "থানা / উপজেলা নির্বাচন করুন"
+                            }
+                            searchPlaceholder={
+                              isEn ? "Search upazila / thana..." : "থানা / উপজেলা খুঁজুন..."
+                            }
+                            emptyText={
+                              isEn ? "No thana found" : "কোনো থানা পাওয়া যায়নি"
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="address-village"
+                          className="text-[11.5px] font-semibold text-slate-600"
+                        >
+                          {isEn ? "Village / Area / Road" : "গ্রাম / মহল্লা / এলাকা"}{" "}
+                          <span className="text-rose-500">*</span>
+                        </Label>
                         <Input
-                          id="address"
+                          id="address-village"
                           required
-                          value={address}
-                          onChange={(e) => setAddress(e.target.value)}
+                          value={villageArea}
+                          onChange={(e) => setVillageArea(e.target.value)}
                           placeholder={
                             isEn
-                              ? "Present address / area & district"
-                              : "বর্তমান ঠিকানা / এলাকা ও জেলা"
+                              ? "Enter village, ward, or area name"
+                              : "আপনার গ্রাম, ওয়ার্ড বা এলাকার নাম লিখুন"
                           }
-                          className={cn(inputCls, "pl-10")}
+                          className={inputCls}
                         />
                       </div>
                     </div>
