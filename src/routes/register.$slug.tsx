@@ -91,6 +91,8 @@ interface SubmittedReceipt {
   fullName: string;
   phone: string;
   institution: string;
+  address: string;
+  photoUrl: string | null;
 }
 
 const SEMINAR_2026_EN = {
@@ -258,6 +260,8 @@ function StandaloneBookingLandingPage() {
         fullName: res.fullName,
         phone: res.phone,
         institution: res.institution,
+        address: address.trim(),
+        photoUrl: res.photoUrl ?? (photoDataUrl || null),
       });
       toast.success(
         isEn
@@ -349,7 +353,12 @@ function StandaloneBookingLandingPage() {
       </header>
 
       {/* Compact Executive Landing Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#082f1d] via-[#0d462b] to-[#115937] text-white">
+      <section
+        className={cn(
+          "relative overflow-hidden bg-gradient-to-br from-[#082f1d] via-[#0d462b] to-[#115937] text-white",
+          receipt && "print:hidden"
+        )}
+      >
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.07]"
           style={{
@@ -416,115 +425,176 @@ function StandaloneBookingLandingPage() {
       </section>
 
       {/* Main Two-Column Content */}
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 -mt-8 pb-16 relative z-10">
+      <main
+        className={cn(
+          "flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 -mt-8 pb-16 relative z-10",
+          receipt && "print:mt-0 print:pb-0 print:px-0"
+        )}
+      >
         {receipt ? (
-          /* Success Digital Registration Slip */
-          <div className="mx-auto max-w-2xl rounded-3xl border border-emerald-200/80 bg-white p-6 sm:p-10 shadow-xl shadow-slate-900/5">
-            <div className="text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-                <CheckCircle2 className="h-9 w-9" />
+          /* Premium Single-Page Digital Registration Pass */
+          <div className="mx-auto max-w-xl overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/10 print:max-w-none print:rounded-2xl print:border-slate-300 print:shadow-none">
+            {/* Pass Top Emerald Banner */}
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#082f1d] via-[#0e4a2e] to-[#13603c] px-5 py-6 sm:px-8 sm:py-7 text-white">
+              <div
+                className="pointer-events-none absolute inset-0 opacity-15"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(circle at 85% 15%, #f3d46b 0%, transparent 45%)",
+                }}
+              />
+              <div className="relative flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#082f1d]">
+                    <CheckCircle2 className="h-3 w-3" />
+                    {isEn ? "Registration Received" : "নিবন্ধন গৃহীত হয়েছে"}
+                  </span>
+                  <h2 className="mt-2.5 text-lg sm:text-2xl font-extrabold leading-snug tracking-tight">
+                    {isEn ? "Thank You for Registering!" : "নিবন্ধনের জন্য জাযাকাল্লাহু খাইরান!"}
+                  </h2>
+                  <p className="mt-1 text-xs sm:text-sm text-emerald-100/85">
+                    {receipt.formTitle}
+                  </p>
+                </div>
+                {receipt.photoUrl && (
+                  <img
+                    src={receipt.photoUrl}
+                    alt={receipt.fullName}
+                    className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl object-cover border-2 border-[#d4af37]/70 shadow-md shrink-0"
+                  />
+                )}
               </div>
-              <span className="inline-block rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-1 text-xs font-semibold text-emerald-700">
-                {isEn ? "Registration Received" : "নিবন্ধন সফলভাবে গৃহীত হয়েছে"}
-              </span>
-              <h2 className="mt-3 text-2xl font-extrabold text-slate-900">
-                {isEn ? "Thank You for Registering!" : "জাযাকাল্লাহু খাইরান!"}
-              </h2>
-              <p className="mt-1.5 text-sm text-slate-500 max-w-md mx-auto">
-                {isEn
-                  ? "Your submission has been recorded. Our team will verify your payment and confirm your registration shortly."
-                  : "আপনার আবেদনটি আমাদের সিস্টেমে সংরক্ষিত হয়েছে। পেমেন্ট যাচাই শেষে আপনার নিবন্ধন চূড়ান্ত করা হবে।"}
-              </p>
             </div>
 
-            <div className="mt-6 rounded-2xl border border-dashed border-[#0f5132]/30 bg-[#0f5132]/[0.04] p-5 text-center">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">
-                {isEn ? "Registration Code" : "আপনার নিবন্ধন কোড"}
-              </p>
-              <div className="mt-2 flex items-center justify-center gap-2">
-                <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-widest text-[#0f5132]">
-                  {receipt.bookingCode}
+            {/* Ticket Divider with Notches */}
+            <div className="relative flex items-center justify-between px-5 sm:px-8 py-4 bg-gradient-to-b from-emerald-50/60 to-white border-b border-dashed border-slate-200">
+              <div className="w-full text-center">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                  {isEn ? "Official Registration Code" : "অফিসিয়াল নিবন্ধন কোড"}
+                </p>
+                <div className="mt-1.5 flex items-center justify-center gap-2">
+                  <span className="whitespace-nowrap font-mono text-xl sm:text-3xl font-black tracking-[0.16em] text-[#0f5132]">
+                    {receipt.bookingCode}
+                  </span>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8 rounded-lg border-emerald-200 bg-white hover:bg-emerald-50 print:hidden shrink-0"
+                    onClick={() => handleCopyCode(receipt.bookingCode)}
+                    aria-label="Copy code"
+                  >
+                    {copiedCode ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 text-slate-600" />
+                    )}
+                  </Button>
+                </div>
+                <p className="mt-1.5 text-[11px] sm:text-xs text-slate-500">
+                  {isEn
+                    ? "Present this pass at the seminar check-in desk. Payment verification is in progress."
+                    : "সেমিনারের দিন প্রবেশের সময় এই স্লিপটি দেখাবেন। পেমেন্ট যাচাইকরণ প্রক্রিয়াধীন।"}
+                </p>
+              </div>
+            </div>
+
+            {/* Participant Details Grid */}
+            <div className="p-5 sm:p-7 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                    {isEn ? "Participant Name" : "আবেদনকারীর নাম"}
+                  </p>
+                  <p className="mt-0.5 font-bold text-slate-900 break-words">{receipt.fullName}</p>
+                </div>
+
+                <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                    {isEn ? "Mobile Number" : "মোবাইল নাম্বার"}
+                  </p>
+                  <p className="mt-0.5 font-mono font-bold text-slate-900">{receipt.phone}</p>
+                </div>
+
+                {receipt.institution && (
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 sm:col-span-2">
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                      {isEn ? "Institution" : "প্রতিষ্ঠান"}
+                    </p>
+                    <p className="mt-0.5 font-semibold text-slate-800 break-words">
+                      {receipt.institution}
+                    </p>
+                  </div>
+                )}
+
+                {receipt.address && (
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 sm:col-span-2">
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                      {isEn ? "Address" : "ঠিকানা"}
+                    </p>
+                    <p className="mt-0.5 font-medium text-slate-800 break-words">
+                      {receipt.address}
+                    </p>
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                    {isEn ? "Registration Fee" : "নিবন্ধন ফি"}
+                  </p>
+                  <p className="mt-0.5 font-extrabold text-[#0f5132]">
+                    {receipt.feeAmount > 0
+                      ? isEn
+                        ? `৳${receipt.feeAmount}`
+                        : `৳${receipt.feeAmount} টাকা`
+                      : isEn
+                        ? "Free"
+                        : "বিনামূল্যে"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-amber-200/70 bg-amber-50/60 px-3.5 py-2.5">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-amber-700/80">
+                    {isEn ? "Verification Status" : "স্ট্যাটাস"}
+                  </p>
+                  <p className="mt-0.5 font-bold text-amber-700">
+                    {isEn ? "Pending Verification" : "যাচাইকরণ প্রক্রিয়াধীন"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Organizer & Helpline Strip for Print */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 text-[11px] text-slate-500">
+                <span className="font-medium text-slate-600">
+                  {displayOrganizer || "ISWDRI"}
                 </span>
+                {receipt.paymentNumber && (
+                  <span>
+                    {isEn ? "Helpline: " : "হেল্পলাইন: "}
+                    <strong className="font-mono text-slate-700">{receipt.paymentNumber}</strong>
+                  </span>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-1 print:hidden">
                 <Button
                   type="button"
-                  size="icon"
                   variant="outline"
-                  className="h-9 w-9 rounded-xl print:hidden"
-                  onClick={() => handleCopyCode(receipt.bookingCode)}
-                  aria-label="Copy code"
+                  className="rounded-xl h-11 flex-1 font-semibold border-slate-200"
+                  onClick={() => window.print()}
                 >
-                  {copiedCode ? (
-                    <Check className="h-4 w-4 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-4 w-4" />
-                  )}
+                  <Printer className="mr-2 h-4 w-4" />
+                  {isEn ? "Print / Save Pass" : "স্লিপ প্রিন্ট / সেভ করুন"}
+                </Button>
+                <Button
+                  type="button"
+                  className="rounded-xl h-11 flex-1 font-semibold bg-[#0f5132] hover:bg-[#0c4228] text-white"
+                  onClick={resetForm}
+                >
+                  {isEn ? "Register Another Person" : "আরেকটি নিবন্ধন করুন"}
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-slate-500">
-                {isEn
-                  ? "Please save or print this code and present it at the seminar check-in desk."
-                  : "সেমিনারের দিন উপস্থিতির সময় এই কোডটি সংরক্ষণ করে দেখাবেন।"}
-              </p>
-            </div>
-
-            <dl className="mt-6 divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-slate-50/50 text-sm">
-              <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-slate-500">{isEn ? "Program" : "প্রোগ্রাম"}</dt>
-                <dd className="font-semibold text-right text-slate-900">{receipt.formTitle}</dd>
-              </div>
-              <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-slate-500">{isEn ? "Full Name" : "আবেদনকারীর নাম"}</dt>
-                <dd className="font-semibold text-right text-slate-900">{receipt.fullName}</dd>
-              </div>
-              <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-slate-500">{isEn ? "Mobile Number" : "মোবাইল নাম্বার"}</dt>
-                <dd className="font-mono font-semibold text-right text-slate-900">
-                  {receipt.phone}
-                </dd>
-              </div>
-              {receipt.institution && (
-                <div className="flex justify-between gap-4 px-4 py-3">
-                  <dt className="text-slate-500">{isEn ? "Institution" : "প্রতিষ্ঠান"}</dt>
-                  <dd className="font-medium text-right text-slate-800">{receipt.institution}</dd>
-                </div>
-              )}
-              <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-slate-500">{isEn ? "Fee" : "নিবন্ধন ফি"}</dt>
-                <dd className="font-bold text-right text-[#0f5132]">
-                  {receipt.feeAmount > 0
-                    ? isEn
-                      ? `৳${receipt.feeAmount}`
-                      : `৳${receipt.feeAmount} টাকা`
-                    : isEn
-                      ? "Free"
-                      : "বিনামূল্যে"}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-slate-500">{isEn ? "Status" : "স্ট্যাটাস"}</dt>
-                <dd className="font-semibold text-amber-600">
-                  {isEn ? "Pending Verification" : "যাচাইকরণ প্রক্রিয়াধীন"}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3 print:hidden">
-              <Button
-                type="button"
-                variant="outline"
-                className="rounded-xl"
-                onClick={() => window.print()}
-              >
-                <Printer className="mr-2 h-4 w-4" />
-                {isEn ? "Print / Save Slip" : "স্লিপ প্রিন্ট / সেভ করুন"}
-              </Button>
-              <Button
-                type="button"
-                className="rounded-xl bg-[#0f5132] hover:bg-[#0c4228]"
-                onClick={resetForm}
-              >
-                {isEn ? "Register Another Person" : "আরেকটি নিবন্ধন করুন"}
-              </Button>
             </div>
           </div>
         ) : (

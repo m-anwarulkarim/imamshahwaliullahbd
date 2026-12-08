@@ -482,6 +482,24 @@ function AdminBookingsPage() {
                   >
                     <Eye className="h-3.5 w-3.5" />
                   </Button>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="h-7 w-7 text-rose-600 border-rose-200 hover:bg-rose-50"
+                    disabled={deleteMutation.isPending}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `আপনি কি নিশ্চিত "${r.fullName}" (${r.bookingCode}) এর নিবন্ধনটি স্থায়ীভাবে মুছে ফেলতে চান?`
+                        )
+                      ) {
+                        deleteMutation.mutate(r.id);
+                      }
+                    }}
+                    title="মুছে ফেলুন"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
               ),
             },
