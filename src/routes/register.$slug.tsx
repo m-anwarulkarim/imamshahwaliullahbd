@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -20,6 +20,7 @@ import {
   AlertCircle,
   Sparkles,
   Camera,
+  RotateCcw,
   IdCard,
   X,
   Upload,
@@ -170,10 +171,112 @@ function StandaloneBookingLandingPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedPayment, setCopiedPayment] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const selfieFallbackInputRef = useRef<HTMLInputElement | null>(null);
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCameraReady(false);
+    setCameraOpen(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!cameraOpen) return;
+    let cancelled = false;
+
+    const startStream = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 720 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => {});
+          setCameraReady(true);
+        }
+      } catch {
+        if (!cancelled) {
+          stopCamera();
+          toast.error(
+            isEn
+              ? "Camera access unavailable. Opening device camera..."
+              : "ক্যামেরা চালু করা যায়নি। ডিভাইস ক্যামেরা খোলা হচ্ছে..."
+          );
+          selfieFallbackInputRef.current?.click();
+        }
+      }
+    };
+
+    startStream();
+    return () => {
+      cancelled = true;
+    };
+  }, [cameraOpen]);
+
+  const openSelfieCamera = () => {
+    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+      setCameraReady(false);
+      setCameraOpen(true);
+    } else {
+      selfieFallbackInputRef.current?.click();
+    }
+  };
+
+  const captureSelfie = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    const maxDim = 600;
+    const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+    const width = Math.max(1, Math.round(video.videoWidth * scale));
+    const height = Math.max(1, Math.round(video.videoHeight * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Mirror horizontally to match the selfie viewfinder
+    ctx.translate(width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, width, height);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+    setPhotoDataUrl(dataUrl);
+    stopCamera();
+    toast.success(isEn ? "Selfie captured!" : "সেলফি তোলা হয়েছে!");
+  };
 
   const inputCls =
     "h-11 rounded-xl bg-white border-slate-200/90 text-slate-900 placeholder:text-slate-400/70 placeholder:font-normal focus-visible:border-[#0f5132] focus-visible:ring-[#0f5132]/15 transition-colors";
@@ -929,26 +1032,48 @@ function StandaloneBookingLandingPage() {
                     </div>
                   )}
 
-                  {/* Optional Photo & ID Card Uploads */}
+                  {/* Photo (Live Selfie) & ID Card */}
                   {(form.showPhoto || form.showIdCard) && (
                     <div className="grid gap-4 md:grid-cols-2 pt-1">
                       {form.showPhoto && (
                         <div className="space-y-2 min-w-0">
                           <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                             <Camera className="h-3.5 w-3.5 text-[#0f5132] shrink-0" />
-                            {isEn ? "Photo (Optional)" : "ছবি (ঐচ্ছিক)"}
+                            {isEn ? "Selfie Photo" : "সেলফি ছবি"}
                           </Label>
 
+                          <input
+                            ref={selfieFallbackInputRef}
+                            type="file"
+                            accept="image/*"
+                            capture="user"
+                            className="hidden"
+                            onChange={(e) => {
+                              handleImagePick(e.target.files?.[0], setPhotoDataUrl, 600);
+                              e.target.value = "";
+                            }}
+                          />
+
                           {photoDataUrl ? (
-                            <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2">
+                            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2">
                               <img
                                 src={photoDataUrl}
-                                alt="Photo preview"
+                                alt="Selfie preview"
                                 className="h-12 w-12 rounded-lg object-cover border shrink-0"
                               />
                               <span className="flex-1 min-w-0 truncate text-xs font-medium text-emerald-800">
-                                {isEn ? "Uploaded" : "যুক্ত হয়েছে"}
+                                {isEn ? "Selfie Captured" : "সেলফি যুক্ত হয়েছে"}
                               </span>
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                className="h-7 w-7 shrink-0 text-[#0f5132] hover:bg-emerald-100/70"
+                                onClick={openSelfieCamera}
+                                aria-label="Retake selfie"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                              </Button>
                               <Button
                                 type="button"
                                 size="icon"
@@ -961,18 +1086,14 @@ function StandaloneBookingLandingPage() {
                               </Button>
                             </div>
                           ) : (
-                            <label className="flex h-[74px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3 text-center text-xs font-medium text-slate-500 hover:border-[#0f5132] hover:text-[#0f5132] transition-colors">
-                              <Upload className="h-4 w-4 shrink-0" />
-                              <span>{isEn ? "Upload Photo" : "ছবি আপলোড করুন"}</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) =>
-                                  handleImagePick(e.target.files?.[0], setPhotoDataUrl, 600)
-                                }
-                              />
-                            </label>
+                            <button
+                              type="button"
+                              onClick={openSelfieCamera}
+                              className="flex h-[74px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3 text-center text-xs font-medium text-slate-600 hover:border-[#0f5132] hover:bg-emerald-50/30 hover:text-[#0f5132] transition-colors"
+                            >
+                              <Camera className="h-4 w-4 shrink-0" />
+                              <span>{isEn ? "Take Selfie" : "সেলফি তুলুন"}</span>
+                            </button>
                           )}
                         </div>
                       )}
@@ -982,7 +1103,7 @@ function StandaloneBookingLandingPage() {
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
                             <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                               <IdCard className="h-3.5 w-3.5 text-[#0f5132] shrink-0" />
-                              {isEn ? "ID Card (Optional)" : "আইডি কার্ড (ঐচ্ছিক)"}
+                              {isEn ? "ID Card" : "আইডি কার্ড"}
                             </Label>
                             <div className="inline-flex shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[10px]">
                               <button
@@ -1075,15 +1196,11 @@ function StandaloneBookingLandingPage() {
                             ? `Payment Verification (৳${form.feeAmount})`
                             : `পেমেন্ট ভেরিফিকেশন (${form.feeAmount} টাকা)`}
                         </h3>
-                        <span className="text-[11px] font-semibold text-[#0f5132]">
-                          {form.requirePaymentProof
-                            ? isEn
-                              ? "Required"
-                              : "আবশ্যক"
-                            : isEn
-                              ? "Optional"
-                              : "ঐচ্ছিক"}
-                        </span>
+                        {form.requirePaymentProof && (
+                          <span className="text-[11px] font-semibold text-[#0f5132]">
+                            {isEn ? "Required" : "আবশ্যক"}
+                          </span>
+                        )}
                       </div>
 
                       {/* Payment Method Selector */}
@@ -1152,10 +1269,10 @@ function StandaloneBookingLandingPage() {
                     </div>
                   )}
 
-                  {/* Optional Notes */}
+                  {/* Additional Notes */}
                   <div className="space-y-1.5">
                     <Label htmlFor="notes" className="text-xs font-semibold text-slate-700">
-                      {isEn ? "Additional Note (Optional)" : "অতিরিক্ত মন্তব্য (ঐচ্ছিক)"}
+                      {isEn ? "Additional Note" : "অতিরিক্ত মন্তব্য"}
                     </Label>
                     <Textarea
                       id="notes"
@@ -1195,6 +1312,84 @@ function StandaloneBookingLandingPage() {
           </div>
         )}
       </main>
+
+      {/* Live Selfie Camera Modal */}
+      {cameraOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-xs p-3 sm:p-6 print:hidden">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl sm:rounded-3xl bg-white shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0f5132]/10 text-[#0f5132]">
+                  <Camera className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {isEn ? "Take Live Selfie" : "সরাসরি সেলফি তুলুন"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {isEn
+                      ? "Center your face and tap Capture"
+                      : "মুখটি মাঝখানে রেখে ছবি তুলুন বাটনে চাপ দিন"}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 rounded-full text-slate-500 hover:text-slate-900"
+                onClick={stopCamera}
+                aria-label="Close camera"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="relative bg-slate-950 flex items-center justify-center overflow-hidden">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="w-full aspect-[3/4] sm:aspect-[4/3] max-h-[58vh] object-cover -scale-x-100"
+              />
+              {!cameraReady && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/80 bg-slate-950/70">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                  <span className="text-xs font-medium">
+                    {isEn ? "Starting front camera..." : "সেলফি ক্যামেরা চালু হচ্ছে..."}
+                  </span>
+                </div>
+              )}
+              {cameraReady && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div className="h-48 w-36 sm:h-52 sm:w-40 rounded-full border-2 border-dashed border-white/60 shadow-[0_0_0_9999px_rgba(0,0,0,0.22)]" />
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5 p-4 bg-white">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={stopCamera}
+                className="flex-1 h-11 rounded-xl font-semibold"
+              >
+                {isEn ? "Cancel" : "বাতিল"}
+              </Button>
+              <Button
+                type="button"
+                disabled={!cameraReady}
+                onClick={captureSelfie}
+                className="flex-1 h-11 rounded-xl bg-[#0f5132] hover:bg-[#0b3f26] text-white font-bold"
+              >
+                <Camera className="mr-2 h-4 w-4" />
+                {isEn ? "Capture" : "ছবি তুলুন"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Minimal Standalone Landing Footer */}
       <footer className="border-t border-slate-200/80 bg-white/80 py-4 sm:py-5 text-center text-xs text-slate-500 print:hidden">
