@@ -212,7 +212,26 @@ function StandaloneBookingLandingPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedPayment, setCopiedPayment] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [formHighlighted, setFormHighlighted] = useState(false);
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
+
+  const handleScrollToForm = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const target = document.getElementById("registration-form");
+    if (!target) return;
+
+    const headerOffset = 72;
+    const top = target.getBoundingClientRect().top + window.scrollY - headerOffset;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+
+    setFormHighlighted(true);
+    window.setTimeout(() => {
+      document.getElementById("fullName")?.focus({ preventScroll: true });
+    }, 520);
+    window.setTimeout(() => {
+      setFormHighlighted(false);
+    }, 1500);
+  };
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -681,6 +700,7 @@ function StandaloneBookingLandingPage() {
             <div className="mt-5 lg:hidden">
               <a
                 href="#registration-form"
+                onClick={handleScrollToForm}
                 className="group relative inline-flex w-full sm:w-auto items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-[#d4af37]/45 bg-gradient-to-r from-[#5e1f10] via-[#762916] to-[#5e1f10] px-6 py-3 text-sm font-bold tracking-wide text-white shadow-md shadow-[#5e1f10]/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#5e1f10]/30 active:scale-[0.99]"
               >
                 <span
@@ -1134,7 +1154,12 @@ function StandaloneBookingLandingPage() {
             {/* Right Column: Clean Executive Registration Form */}
             <div
               id="registration-form"
-              className="min-w-0 scroll-mt-20 rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-7 md:p-8 shadow-xl shadow-slate-900/[0.04]"
+              className={cn(
+                "min-w-0 scroll-mt-20 rounded-2xl sm:rounded-3xl border bg-white p-4 sm:p-7 md:p-8 shadow-xl shadow-slate-900/[0.04] transition-all duration-500",
+                formHighlighted
+                  ? "border-[#d4af37] ring-4 ring-[#d4af37]/25"
+                  : "border-slate-200/80"
+              )}
             >
               <div className="pb-4 sm:pb-5 border-b border-slate-100">
                 <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">
