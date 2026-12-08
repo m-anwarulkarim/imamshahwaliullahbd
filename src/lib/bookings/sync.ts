@@ -6,7 +6,7 @@ import {
   type BookingSubmission,
 } from "../../../drizzle/schema/bookings";
 
-export const SITE_ORIGIN = "https://imamshahwaliullahbd.com";
+export const SITE_ORIGIN = "https://seminar.imamshahwaliullahbd.com";
 
 function toAbsoluteUrl(url: string | null | undefined): string | null {
   if (!url) return null;

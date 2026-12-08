@@ -224,9 +224,7 @@ function AdminBookingFormsPage() {
   });
 
   const copyShareLink = async (form: AdminBookingFormRow) => {
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "https://imamshahwaliullahbd.com";
-    const url = `${origin}/register/${form.slug}`;
+    const url = `https://seminar.imamshahwaliullahbd.com/register/${form.slug}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopiedId(form.id);
@@ -854,7 +852,7 @@ function AdminBookingFormsPage() {
                     </span>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 rounded-lg bg-white border px-2.5 py-1.5 font-mono text-[11px] break-all">
-                        https://imamshahwaliullahbd.com/api/public/forms/{apiGuideForm.slug}
+                        https://seminar.imamshahwaliullahbd.com/api/public/forms/{apiGuideForm.slug}
                       </code>
                       <Button
                         type="button"
@@ -863,7 +861,7 @@ function AdminBookingFormsPage() {
                         className="h-7 text-[11px]"
                         onClick={() => {
                           navigator.clipboard.writeText(
-                            `https://imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}`
+                            `https://seminar.imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}`
                           );
                           toast.success("URL কপি হয়েছে!");
                         }}
@@ -879,7 +877,7 @@ function AdminBookingFormsPage() {
                     </span>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 rounded-lg bg-white border px-2.5 py-1.5 font-mono text-[11px] break-all">
-                        https://imamshahwaliullahbd.com/api/public/forms/{apiGuideForm.slug}/submit
+                        https://seminar.imamshahwaliullahbd.com/api/public/forms/{apiGuideForm.slug}/submit
                       </code>
                       <Button
                         type="button"
@@ -888,7 +886,7 @@ function AdminBookingFormsPage() {
                         className="h-7 text-[11px]"
                         onClick={() => {
                           navigator.clipboard.writeText(
-                            `https://imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}/submit`
+                            `https://seminar.imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}/submit`
                           );
                           toast.success("Submit URL কপি হয়েছে!");
                         }}
