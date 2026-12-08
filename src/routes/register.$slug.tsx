@@ -481,16 +481,16 @@ function StandaloneBookingLandingPage() {
 
       {/* Standalone Minimal Top Header */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b3b24]/95 backdrop-blur-md text-white print:hidden">
-        <div className="mx-auto max-w-6xl px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="mx-auto max-w-6xl px-3 sm:px-6 min-h-14 py-2 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#d4af37] to-[#b59024] text-[#0b3b24] flex items-center justify-center font-extrabold text-xs shadow-xs shrink-0">
               <FileCheck2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-bold tracking-tight truncate text-white">
+              <p className="text-[11.5px] sm:text-sm font-bold leading-tight tracking-tight text-white">
                 {isEn ? "Official Online Registration Portal" : "অফিসিয়াল অনলাইন নিবন্ধন পোর্টাল"}
               </p>
-              <p className="text-[10px] text-emerald-200/75 hidden sm:block truncate">
+              <p className="text-[10px] text-emerald-200/75 hidden sm:block leading-tight mt-0.5">
                 {isSeminar2026
                   ? isEn
                     ? "Intellectual Seminar & Training Workshop 2026"
