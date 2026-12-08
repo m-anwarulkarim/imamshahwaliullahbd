@@ -488,10 +488,14 @@ function StandaloneBookingLandingPage() {
             </div>
             <div className="min-w-0">
               <p className="text-xs sm:text-sm font-bold tracking-tight truncate text-white">
-                {displayOrganizer || (isEn ? "Event Registration" : "অনলাইন নিবন্ধন")}
-              </p>
-              <p className="text-[10px] text-emerald-200/75 hidden sm:block">
                 {isEn ? "Official Online Registration Portal" : "অফিসিয়াল অনলাইন নিবন্ধন পোর্টাল"}
+              </p>
+              <p className="text-[10px] text-emerald-200/75 hidden sm:block truncate">
+                {isSeminar2026
+                  ? isEn
+                    ? "Intellectual Seminar & Training Workshop 2026"
+                    : "বুদ্ধিবৃত্তিক সেমিনার ও প্রশিক্ষণ কর্মশালা ২০২৬"
+                  : displayOrganizer || ""}
               </p>
             </div>
           </div>
@@ -878,7 +882,7 @@ function StandaloneBookingLandingPage() {
                   <p className="text-xs sm:text-sm leading-relaxed text-slate-700 font-medium break-words">
                     “{displayTheme}”
                   </p>
-                  {displayOrganizer && (
+                  {displayOrganizer && !isSeminar2026 && (
                     <p className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
                       <span className="font-semibold text-slate-700">
                         {isEn ? "Organized by: " : "আয়োজনে: "}
@@ -1297,13 +1301,15 @@ function StandaloneBookingLandingPage() {
 
                   {/* Photo (Live Selfie) & ID Card */}
                   {(form.showPhoto || form.showIdCard) && (
-                    <div className="grid gap-4 md:grid-cols-2 pt-1">
+                    <div className="grid gap-4 md:grid-cols-2 md:items-stretch pt-1">
                       {form.showPhoto && (
-                        <div className="space-y-2 min-w-0">
-                          <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                            <Camera className="h-3.5 w-3.5 text-[#0f5132] shrink-0" />
-                            {isEn ? "Selfie Photo" : "সেলফি ছবি"}
-                          </Label>
+                        <div className="flex flex-col justify-between gap-2 min-w-0">
+                          <div className="flex items-center min-h-[26px]">
+                            <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                              <Camera className="h-3.5 w-3.5 text-[#0f5132] shrink-0" />
+                              {isEn ? "Selfie Photo" : "সেলফি ছবি"}
+                            </Label>
+                          </div>
 
                           <input
                             ref={selfieFallbackInputRef}
@@ -1318,7 +1324,7 @@ function StandaloneBookingLandingPage() {
                           />
 
                           {photoDataUrl ? (
-                            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2">
+                            <div className="mt-auto flex h-[74px] items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2">
                               <img
                                 src={photoDataUrl}
                                 alt="Selfie preview"
@@ -1352,7 +1358,7 @@ function StandaloneBookingLandingPage() {
                             <button
                               type="button"
                               onClick={openSelfieCamera}
-                              className="flex h-[74px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3 text-center text-xs font-medium text-slate-600 hover:border-[#0f5132] hover:bg-emerald-50/30 hover:text-[#0f5132] transition-colors"
+                              className="mt-auto flex h-[74px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3 text-center text-xs font-medium text-slate-600 hover:border-[#0f5132] hover:bg-emerald-50/30 hover:text-[#0f5132] transition-colors"
                             >
                               <Camera className="h-4 w-4 shrink-0" />
                               <span>{isEn ? "Take Selfie" : "সেলফি তুলুন"}</span>
@@ -1362,9 +1368,9 @@ function StandaloneBookingLandingPage() {
                       )}
 
                       {form.showIdCard && (
-                        <div className="space-y-2 min-w-0">
-                          <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                        <div className="flex flex-col justify-between gap-2 min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-1 min-h-[26px]">
+                            <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
                               <IdCard className="h-3.5 w-3.5 text-[#0f5132] shrink-0" />
                               {isEn ? "ID Card" : "আইডি কার্ড"}
                             </Label>
@@ -1373,7 +1379,7 @@ function StandaloneBookingLandingPage() {
                                 type="button"
                                 onClick={() => setIdType("nid")}
                                 className={cn(
-                                  "whitespace-nowrap rounded-md px-2 py-0.5 font-semibold transition-colors",
+                                  "whitespace-nowrap rounded-md px-1.5 py-0.5 font-semibold transition-colors",
                                   idType === "nid"
                                     ? "bg-[#0f5132] text-white"
                                     : "text-slate-600 hover:text-slate-900"
@@ -1385,7 +1391,7 @@ function StandaloneBookingLandingPage() {
                                 type="button"
                                 onClick={() => setIdType("student_id")}
                                 className={cn(
-                                  "whitespace-nowrap rounded-md px-2 py-0.5 font-semibold transition-colors",
+                                  "whitespace-nowrap rounded-md px-1.5 py-0.5 font-semibold transition-colors",
                                   idType === "student_id"
                                     ? "bg-[#0f5132] text-white"
                                     : "text-slate-600 hover:text-slate-900"
@@ -1397,7 +1403,7 @@ function StandaloneBookingLandingPage() {
                           </div>
 
                           {idCardDataUrl ? (
-                            <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2">
+                            <div className="mt-auto flex h-[74px] items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2">
                               <img
                                 src={idCardDataUrl}
                                 alt="ID card preview"
@@ -1424,7 +1430,7 @@ function StandaloneBookingLandingPage() {
                               </Button>
                             </div>
                           ) : (
-                            <label className="flex h-[74px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3 text-center text-xs font-medium text-slate-500 hover:border-[#0f5132] hover:text-[#0f5132] transition-colors">
+                            <label className="mt-auto flex h-[74px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3 text-center text-xs font-medium text-slate-500 hover:border-[#0f5132] hover:text-[#0f5132] transition-colors">
                               <Upload className="h-4 w-4 shrink-0" />
                               <span>
                                 {idType === "nid"
