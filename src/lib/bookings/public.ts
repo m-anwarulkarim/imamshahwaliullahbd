@@ -4,6 +4,8 @@ import { z } from "zod";
 import { getDb } from "../db/client";
 import { bookingForms, bookingSubmissions } from "../../../drizzle/schema/bookings";
 import { formatBookingCode, type PublicBookingForm } from "./types";
+import { persistBookingImage } from "./media";
+import { dispatchPartnerWebhook } from "./sync";
 
 export const getActiveBookingForms = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicBookingForm[]> => {
@@ -78,15 +80,15 @@ const submitBookingSchema = z.object({
   formId: z.string().min(1),
   fullName: z.string().trim().min(2, "নাম কমপক্ষে ২ অক্ষরের হতে হবে").max(160),
   fatherName: z.string().trim().max(160).optional().default(""),
-  phone: z
-    .string()
-    .trim()
-    .min(6, "সঠিক মোবাইল নাম্বার দিন")
-    .max(30),
+  phone: z.string().trim().min(6, "সঠিক মোবাইল নাম্বার দিন").max(30),
   email: z.string().trim().max(160).optional().default(""),
   institution: z.string().trim().max(240).optional().default(""),
   address: z.string().trim().max(300).optional().default(""),
   category: z.string().trim().max(240).optional().default(""),
+  photoDataUrl: z.string().max(1_000_000).optional().default(""),
+  idType: z.enum(["", "nid", "student_id"]).optional().default(""),
+  idNumber: z.string().trim().max(120).optional().default(""),
+  idCardDataUrl: z.string().max(1_000_000).optional().default(""),
   notes: z.string().trim().max(500).optional().default(""),
   senderNumber: z.string().trim().max(30).optional().default(""),
   transactionId: z.string().trim().max(80).optional().default(""),
@@ -133,14 +135,20 @@ export const submitBooking = createServerFn({ method: "POST" })
     }
     if (form.feeAmount > 0 && form.requirePaymentProof) {
       if (!data.senderNumber.trim() && !data.transactionId.trim()) {
-        throw new Error("পেমেন্ট নিশ্চিত করতে বিকাশ সেন্ডার নাম্বার বা ট্রানজেকশন আইডি (TrxID) প্রদান করুন।");
+        throw new Error(
+          "পেমেন্ট নিশ্চিত করতে বিকাশ সেন্ডার নাম্বার বা ট্রানজেকশন আইডি (TrxID) প্রদান করুন।"
+        );
       }
     }
 
+    const photoUrl = await persistBookingImage(db as never, data.photoDataUrl);
+    const idCardUrl = await persistBookingImage(db as never, data.idCardDataUrl);
+
     const bookingCode = formatBookingCode();
     const id = crypto.randomUUID();
+    const createdAt = new Date();
 
-    await db.insert(bookingSubmissions).values({
+    const newRow = {
       id,
       formId: form.id,
       bookingCode,
@@ -151,14 +159,30 @@ export const submitBooking = createServerFn({ method: "POST" })
       institution: data.institution.trim() || null,
       address: data.address.trim() || null,
       category: data.category.trim() || null,
+      photoUrl,
+      idType: data.idType || null,
+      idNumber: data.idNumber.trim() || null,
+      idCardUrl,
       notes: data.notes.trim() || null,
       feeAmount: form.feeAmount,
       paymentMethod: form.feeAmount > 0 ? (form.paymentMethod ?? "bKash") : "Free",
       senderNumber: data.senderNumber.trim() || null,
       transactionId: data.transactionId.trim() || null,
+      source: "website",
+      externalId: null,
+      webhookStatus: "not_configured",
+      webhookError: null,
       status: "pending",
-      createdAt: new Date(),
-    });
+      adminNotes: null,
+      createdAt,
+    };
+
+    await db.insert(bookingSubmissions).values(newRow);
+
+    // Automatically forward sanitized participant data (NO payment info!) to partner webhook if configured
+    if (form.webhookUrl?.trim()) {
+      await dispatchPartnerWebhook(db as never, form, newRow);
+    }
 
     return {
       success: true,
@@ -171,5 +195,8 @@ export const submitBooking = createServerFn({ method: "POST" })
       fullName: data.fullName.trim(),
       phone: data.phone.trim(),
       institution: data.institution.trim(),
+      photoUrl,
+      idType: data.idType || null,
+      idNumber: data.idNumber.trim() || null,
     };
   });

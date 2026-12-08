@@ -4,6 +4,10 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { createAuth } from "./lib/auth";
 import { getCfEnv } from "./lib/db/cf-env";
+import {
+  handleBookingMediaRequest,
+  handlePublicFormsApiRequest,
+} from "./lib/bookings/http-api";
 
 type CfEnv = {
   DB?: D1Database;
@@ -222,6 +226,16 @@ export default {
       }
       if (url.pathname.startsWith("/api/public/magazine/")) {
         return await handleMagazineRequest(request, cfEnv);
+      }
+      if (url.pathname.startsWith("/api/public/booking-media/")) {
+        const d1 = cfEnv.DB;
+        if (!d1) return new Response("Database not configured", { status: 503 });
+        return await handleBookingMediaRequest(request, d1);
+      }
+      if (url.pathname.startsWith("/api/public/forms/")) {
+        const d1 = cfEnv.DB;
+        if (!d1) return new Response("Database not configured", { status: 503 });
+        return await handlePublicFormsApiRequest(request, d1);
       }
     } catch (error) {
       console.error("API route error:", error);

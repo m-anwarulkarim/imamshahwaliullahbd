@@ -19,6 +19,11 @@ export const bookingForms = sqliteTable("booking_forms", {
   showInstitution: integer("show_institution", { mode: "boolean" }).default(true).notNull(),
   showEmail: integer("show_email", { mode: "boolean" }).default(false).notNull(),
   showAddress: integer("show_address", { mode: "boolean" }).default(false).notNull(),
+  showPhoto: integer("show_photo", { mode: "boolean" }).default(true).notNull(),
+  showIdCard: integer("show_id_card", { mode: "boolean" }).default(true).notNull(),
+  webhookUrl: text("webhook_url"),
+  webhookSecret: text("webhook_secret"),
+  inboundApiKey: text("inbound_api_key"),
   seatLimit: integer("seat_limit"),
   isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()).notNull(),
@@ -38,13 +43,28 @@ export const bookingSubmissions = sqliteTable("booking_submissions", {
   institution: text("institution"),
   address: text("address"),
   category: text("category"),
+  photoUrl: text("photo_url"),
+  idType: text("id_type"),
+  idNumber: text("id_number"),
+  idCardUrl: text("id_card_url"),
   notes: text("notes"),
   feeAmount: real("fee_amount").default(0).notNull(),
   paymentMethod: text("payment_method"),
   senderNumber: text("sender_number"),
   transactionId: text("transaction_id"),
+  source: text("source").default("website").notNull(),
+  externalId: text("external_id"),
+  webhookStatus: text("webhook_status").default("not_configured").notNull(),
+  webhookError: text("webhook_error"),
   status: text("status").default("pending").notNull(),
   adminNotes: text("admin_notes"),
+  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()).notNull(),
+});
+
+export const bookingMedia = sqliteTable("booking_media", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  contentType: text("content_type").notNull(),
+  dataBase64: text("data_base64").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()).notNull(),
 });
 
@@ -52,3 +72,4 @@ export type BookingForm = typeof bookingForms.$inferSelect;
 export type NewBookingForm = typeof bookingForms.$inferInsert;
 export type BookingSubmission = typeof bookingSubmissions.$inferSelect;
 export type NewBookingSubmission = typeof bookingSubmissions.$inferInsert;
+export type BookingMedia = typeof bookingMedia.$inferSelect;

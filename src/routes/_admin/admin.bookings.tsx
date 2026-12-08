@@ -15,6 +15,10 @@ import {
   Building2,
   Banknote,
   Loader2,
+  IdCard,
+  Send,
+  Globe,
+  ExternalLink,
 } from "lucide-react";
 import { adminHead } from "@/lib/admin-ui";
 import { RecordList } from "@/components/admin/RecordList";
@@ -23,6 +27,7 @@ import {
   adminListBookingSubmissions,
   adminUpdateBookingSubmission,
   adminDeleteBookingSubmission,
+  adminResendBookingWebhook,
   type AdminBookingSubmissionRow,
   type BookingStatus,
 } from "@/lib/bookings";
@@ -69,6 +74,7 @@ function AdminBookingsPage() {
   const listFormsFn = useServerFn(adminListBookingForms);
   const updateFn = useServerFn(adminUpdateBookingSubmission);
   const deleteFn = useServerFn(adminDeleteBookingSubmission);
+  const resendWebhookFn = useServerFn(adminResendBookingWebhook);
 
   const [selectedFormId, setSelectedFormId] = useState<string>(initialFormId ?? "all");
   const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>("all");
@@ -109,6 +115,20 @@ function AdminBookingsPage() {
       setActiveRow(null);
     },
     onError: () => toast.error("মুছে ফেলা যায়নি"),
+  });
+
+  const resendMutation = useMutation({
+    mutationFn: (id: string) => resendWebhookFn({ data: { id } }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["admin", "booking-submissions"] });
+      if (res.status === "sent") {
+        toast.success("পার্টনার ওয়েবসাইটে ডেটা (পেমেন্ট তথ্য ছাড়া) সফলভাবে পাঠানো হয়েছে!");
+      } else {
+        toast.error(res.error || "পার্টনার ওয়েবসাইটে পাঠানো যায়নি");
+      }
+    },
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : "পার্টনারে পাঠানো যায়নি"),
   });
 
   const allRows = submissionsQ.data ?? [];
@@ -205,7 +225,7 @@ function AdminBookingsPage() {
           error={submissionsQ.error}
           retry={() => submissionsQ.refetch()}
           searchText={(r) =>
-            `${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.transactionId ?? ""} ${r.senderNumber ?? ""} ${r.formTitle}`
+            `${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.idNumber ?? ""} ${r.transactionId ?? ""} ${r.senderNumber ?? ""} ${r.formTitle} ${r.source ?? ""}`
           }
           extra={
             <div className="flex flex-wrap items-center gap-2">
@@ -251,15 +271,26 @@ function AdminBookingsPage() {
           exportRow={(r) => ({
             "রেজিস্ট্রেশন কোড": r.bookingCode,
             "ফর্ম": r.formTitle,
+            "সোর্স": r.source ?? "website",
             "নাম": r.fullName,
             "পিতার নাম": r.fatherName ?? "",
             "মোবাইল": r.phone,
             "প্রতিষ্ঠান": r.institution ?? "",
             "ক্যাটাগরি": r.category ?? "",
+            "আইডি ধরন":
+              r.idType === "nid"
+                ? "ভোটার আইডি (NID)"
+                : r.idType === "student_id"
+                  ? "স্টুডেন্ট আইডি"
+                  : "",
+            "আইডি নাম্বার": r.idNumber ?? "",
+            "ছবি লিংক": r.photoUrl ?? "",
+            "আইডি কার্ড লিংক": r.idCardUrl ?? "",
             "ফি (টাকা)": r.feeAmount,
             "বিকাশ নাম্বার": r.senderNumber ?? "",
             "TrxID": r.transactionId ?? "",
             "স্ট্যাটাস": r.status,
+            "পার্টনার সিঙ্ক": r.webhookStatus ?? "",
             "এডমিন নোট": r.adminNotes ?? "",
             "তারিখ": r.createdAt ? new Date(r.createdAt).toLocaleString("en-GB") : "",
           })}
@@ -286,24 +317,56 @@ function AdminBookingsPage() {
             {
               label: "আবেদনকারী",
               render: (r) => (
-                <div className="space-y-0.5 min-w-[160px]">
-                  <p className="font-semibold text-slate-900 text-sm">{r.fullName}</p>
-                  {r.fatherName && (
-                    <p className="text-xs text-slate-500">পিতা: {r.fatherName}</p>
+                <div className="flex items-start gap-2.5 min-w-[190px]">
+                  {r.photoUrl ? (
+                    <img
+                      src={r.photoUrl}
+                      alt={r.fullName}
+                      className="h-9 w-9 rounded-full object-cover border border-slate-200 shrink-0 mt-0.5"
+                    />
+                  ) : (
+                    <div className="h-9 w-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+                      {r.fullName.slice(0, 1)}
+                    </div>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => copyText(r.phone, `phone-${r.id}`)}
-                    className="inline-flex items-center gap-1 text-xs font-mono text-slate-600 hover:text-[#5542F6]"
-                  >
-                    <Phone className="h-3 w-3" />
-                    {r.phone}
-                    {copiedKey === `phone-${r.id}` ? (
-                      <Check className="h-3 w-3 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-2.5 w-2.5 opacity-50" />
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="font-semibold text-slate-900 text-sm">{r.fullName}</p>
+                      {r.source && r.source !== "website" && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 border border-indigo-200 px-1.5 py-0.2 text-[10px] font-semibold text-indigo-700">
+                          <Globe className="h-2.5 w-2.5" />
+                          {r.source === "partner" ? "পার্টনার" : "সাবডোমেন"}
+                        </span>
+                      )}
+                    </div>
+                    {r.fatherName && (
+                      <p className="text-xs text-slate-500">পিতা: {r.fatherName}</p>
                     )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => copyText(r.phone, `phone-${r.id}`)}
+                      className="inline-flex items-center gap-1 text-xs font-mono text-slate-600 hover:text-[#5542F6]"
+                    >
+                      <Phone className="h-3 w-3" />
+                      {r.phone}
+                      {copiedKey === `phone-${r.id}` ? (
+                        <Check className="h-3 w-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-2.5 w-2.5 opacity-50" />
+                      )}
+                    </button>
+                    {(r.idType || r.idNumber) && (
+                      <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                        <IdCard className="h-3 w-3 text-slate-400" />
+                        {r.idType === "nid"
+                          ? "NID"
+                          : r.idType === "student_id"
+                            ? "Student ID"
+                            : "ID"}
+                        {r.idNumber ? `: ${r.idNumber}` : ""}
+                      </p>
+                    )}
+                  </div>
                 </div>
               ),
             },
@@ -482,6 +545,100 @@ function AdminBookingsPage() {
                     <dd className="text-right text-slate-800">{activeRow.address}</dd>
                   </div>
                 )}
+                {(activeRow.idType || activeRow.idNumber) && (
+                  <div className="flex justify-between gap-4 px-3.5 py-2.5">
+                    <dt className="text-slate-500">পরিচয়পত্র</dt>
+                    <dd className="text-right font-mono text-xs text-slate-800">
+                      {activeRow.idType === "nid"
+                        ? "ভোটার আইডি (NID)"
+                        : activeRow.idType === "student_id"
+                          ? "স্টুডেন্ট আইডি"
+                          : "আইডি"}
+                      {activeRow.idNumber ? ` — ${activeRow.idNumber}` : ""}
+                    </dd>
+                  </div>
+                )}
+                {(activeRow.photoUrl || activeRow.idCardUrl) && (
+                  <div className="px-3.5 py-3 flex flex-wrap gap-3">
+                    {activeRow.photoUrl && (
+                      <a
+                        href={activeRow.photoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group space-y-1 text-center"
+                      >
+                        <img
+                          src={activeRow.photoUrl}
+                          alt="Applicant photo"
+                          className="h-20 w-20 rounded-xl object-cover border border-slate-200 group-hover:opacity-90"
+                        />
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[#5542F6]">
+                          ছবি <ExternalLink className="h-2.5 w-2.5" />
+                        </span>
+                      </a>
+                    )}
+                    {activeRow.idCardUrl && (
+                      <a
+                        href={activeRow.idCardUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group space-y-1 text-center"
+                      >
+                        <img
+                          src={activeRow.idCardUrl}
+                          alt="ID Card"
+                          className="h-20 w-32 rounded-xl object-cover border border-slate-200 group-hover:opacity-90"
+                        />
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[#5542F6]">
+                          আইডি কার্ড <ExternalLink className="h-2.5 w-2.5" />
+                        </span>
+                      </a>
+                    )}
+                  </div>
+                )}
+                <div className="flex justify-between gap-4 px-3.5 py-2.5 bg-indigo-50/40 text-xs">
+                  <dt className="text-slate-500">সোর্স ও পার্টনার সিঙ্ক</dt>
+                  <dd className="text-right space-y-1">
+                    <div>
+                      সোর্স:{" "}
+                      <strong>
+                        {activeRow.source === "partner"
+                          ? "পার্টনার সাইট"
+                          : activeRow.source === "subdomain"
+                            ? "সাবডোমেন"
+                            : "মূল ওয়েবসাইট"}
+                      </strong>
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                      <span>
+                        Webhook:{" "}
+                        <strong>
+                          {activeRow.webhookStatus === "sent"
+                            ? "পাঠানো হয়েছে"
+                            : activeRow.webhookStatus === "failed"
+                              ? "ব্যর্থ"
+                              : activeRow.webhookStatus === "skipped_inbound"
+                                ? "পার্টনার আগত"
+                                : "সেট করা নেই"}
+                        </strong>
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-6 px-2 text-[11px]"
+                        disabled={resendMutation.isPending}
+                        onClick={() => resendMutation.mutate(activeRow.id)}
+                      >
+                        <Send className="mr-1 h-3 w-3" />
+                        সিঙ্ক করুন
+                      </Button>
+                    </div>
+                    {activeRow.webhookError && (
+                      <p className="text-[10px] text-rose-600">{activeRow.webhookError}</p>
+                    )}
+                  </dd>
+                </div>
                 <div className="flex justify-between gap-4 px-3.5 py-2.5 bg-pink-50/40">
                   <dt className="text-slate-500">পেমেন্ট</dt>
                   <dd className="text-right font-mono text-xs">

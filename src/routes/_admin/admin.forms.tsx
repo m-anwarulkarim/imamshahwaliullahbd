@@ -18,6 +18,9 @@ import {
   Banknote,
   Loader2,
   Eye,
+  Webhook,
+  KeyRound,
+  ShieldAlert,
 } from "lucide-react";
 import { adminHead } from "@/lib/admin-ui";
 import {
@@ -69,6 +72,11 @@ interface FormState {
   showInstitution: boolean;
   showEmail: boolean;
   showAddress: boolean;
+  showPhoto: boolean;
+  showIdCard: boolean;
+  webhookUrl: string;
+  webhookSecret: string;
+  inboundApiKey: string;
   seatLimit: string;
   isActive: boolean;
 }
@@ -92,6 +100,11 @@ const EMPTY_FORM: FormState = {
   showInstitution: true,
   showEmail: false,
   showAddress: false,
+  showPhoto: true,
+  showIdCard: true,
+  webhookUrl: "",
+  webhookSecret: "",
+  inboundApiKey: "",
   seatLimit: "",
   isActive: true,
 };
@@ -116,6 +129,11 @@ function rowToState(row: AdminBookingFormRow): FormState {
     showInstitution: row.showInstitution,
     showEmail: row.showEmail,
     showAddress: row.showAddress,
+    showPhoto: row.showPhoto ?? true,
+    showIdCard: row.showIdCard ?? true,
+    webhookUrl: row.webhookUrl ?? "",
+    webhookSecret: row.webhookSecret ?? "",
+    inboundApiKey: row.inboundApiKey ?? "",
     seatLimit: row.seatLimit != null ? String(row.seatLimit) : "",
     isActive: row.isActive,
   };
@@ -130,6 +148,7 @@ function AdminBookingFormsPage() {
   const deleteFn = useServerFn(adminDeleteBookingForm);
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [apiGuideForm, setApiGuideForm] = useState<AdminBookingFormRow | null>(null);
   const [formState, setFormState] = useState<FormState>(EMPTY_FORM);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -161,6 +180,11 @@ function AdminBookingFormsPage() {
         showInstitution: state.showInstitution,
         showEmail: state.showEmail,
         showAddress: state.showAddress,
+        showPhoto: state.showPhoto,
+        showIdCard: state.showIdCard,
+        webhookUrl: state.webhookUrl || null,
+        webhookSecret: state.webhookSecret || null,
+        inboundApiKey: state.inboundApiKey || null,
         seatLimit: state.seatLimit.trim() ? Number(state.seatLimit) : null,
         isActive: state.isActive,
       };
@@ -425,6 +449,16 @@ function AdminBookingFormsPage() {
                     </Button>
 
                     <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-xl h-8 text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+                      onClick={() => setApiGuideForm(form)}
+                    >
+                      <Webhook className="mr-1.5 h-3.5 w-3.5" />
+                      API ও Webhook
+                    </Button>
+
+                    <Button
                       asChild
                       size="sm"
                       className="rounded-xl h-8 text-xs bg-[#5542F6] hover:bg-[#4735e0] text-white"
@@ -682,6 +716,20 @@ function AdminBookingFormsPage() {
                     onCheckedChange={(v) => setFormState({ ...formState, showAddress: v })}
                   />
                 </div>
+                <div className="flex items-center justify-between rounded-xl border bg-white px-3 py-2">
+                  <Label className="text-xs">ছবি আপলোড অপশন (ঐচ্ছিক)</Label>
+                  <Switch
+                    checked={formState.showPhoto}
+                    onCheckedChange={(v) => setFormState({ ...formState, showPhoto: v })}
+                  />
+                </div>
+                <div className="flex items-center justify-between rounded-xl border bg-white px-3 py-2">
+                  <Label className="text-xs">ভোটার আইডি / স্টুডেন্ট আইডি</Label>
+                  <Switch
+                    checked={formState.showIdCard}
+                    onCheckedChange={(v) => setFormState({ ...formState, showIdCard: v })}
+                  />
+                </div>
                 <div className="flex items-center justify-between rounded-xl border bg-white px-3 py-2 sm:col-span-2">
                   <Label className="text-xs font-semibold text-emerald-700">
                     নিবন্ধন চালু রাখুন (Active)
@@ -690,6 +738,72 @@ function AdminBookingFormsPage() {
                     checked={formState.isActive}
                     onCheckedChange={(v) => setFormState({ ...formState, isActive: v })}
                   />
+                </div>
+              </div>
+            </div>
+
+            {/* External Integration / Partner Webhook Sync */}
+            <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-800 flex items-center gap-1.5">
+                  <Webhook className="h-3.5 w-3.5" />
+                  সাবডোমেন ও পার্টনার ওয়েবসাইট ইন্টিগ্রেশন (API / Webhook)
+                </h3>
+              </div>
+              <p className="text-[11px] text-indigo-900/75 leading-relaxed">
+                নিচে পার্টনার ওয়েবসাইটের Webhook URL দিলে আমাদের এখান থেকে ডেটা অটো-চলে যাবে।{" "}
+                <strong>পেমেন্ট তথ্য (ফি, বিকাশ নাম্বার, TrxID) কখনোই পার্টনারে পাঠানো হবে না।</strong>
+              </p>
+
+              <div className="space-y-2.5">
+                <div className="space-y-1">
+                  <Label className="text-xs">পার্টনার Webhook URL (আমাদের থেকে ডেটা পাঠাতে)</Label>
+                  <Input
+                    type="url"
+                    value={formState.webhookUrl}
+                    onChange={(e) => setFormState({ ...formState, webhookUrl: e.target.value })}
+                    placeholder="https://partner-website.com/api/receive-registration"
+                    className="bg-white font-mono text-xs"
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Outbound Webhook Secret (ঐচ্ছিক)</Label>
+                    <Input
+                      value={formState.webhookSecret}
+                      onChange={(e) =>
+                        setFormState({ ...formState, webhookSecret: e.target.value })
+                      }
+                      placeholder="X-Webhook-Secret টোকেন"
+                      className="bg-white font-mono text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Inbound API Key (পার্টনার থেকে ডেটা রিসিভ)</Label>
+                    <div className="flex gap-1.5">
+                      <Input
+                        value={formState.inboundApiKey}
+                        onChange={(e) =>
+                          setFormState({ ...formState, inboundApiKey: e.target.value })
+                        }
+                        placeholder="খালি রাখলে ওপেন থাকবে"
+                        className="bg-white font-mono text-xs"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0 text-xs"
+                        onClick={() => {
+                          const key = `isw_${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
+                          setFormState({ ...formState, inboundApiKey: key });
+                        }}
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -712,6 +826,147 @@ function AdminBookingFormsPage() {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* API & Webhook Integration Guide Dialog */}
+      <Dialog open={Boolean(apiGuideForm)} onOpenChange={(o) => !o && setApiGuideForm(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          {apiGuideForm && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Webhook className="h-5 w-5 text-[#5542F6]" />
+                  সাবডোমেন ও পার্টনার API / Webhook গাইড
+                </DialogTitle>
+                <DialogDescription>{apiGuideForm.title}</DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 text-xs">
+                {/* 1. Separate Subdomain / Inbound API */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                  <h4 className="font-bold text-slate-900">
+                    ১. আলাদা সাবডোমেন বা পার্টনার ওয়েবসাইট থেকে আমাদের এখানে ডেটা পাঠানোর API
+                  </h4>
+                  <div className="space-y-1">
+                    <span className="text-[11px] text-slate-500">
+                      ফর্ম কনফিগ লোড করতে (GET):
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 rounded-lg bg-white border px-2.5 py-1.5 font-mono text-[11px] break-all">
+                        https://imamshahwaliullahbd.com/api/public/forms/{apiGuideForm.slug}
+                      </code>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px]"
+                        onClick={() => {
+                          navigator.clipboard.writeText(
+                            `https://imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}`
+                          );
+                          toast.success("URL কপি হয়েছে!");
+                        }}
+                      >
+                        কপি
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="text-[11px] text-slate-500">
+                      ফর্ম সাবমিট / ডেটা পাঠাতে (POST — CORS Enabled):
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 rounded-lg bg-white border px-2.5 py-1.5 font-mono text-[11px] break-all">
+                        https://imamshahwaliullahbd.com/api/public/forms/{apiGuideForm.slug}/submit
+                      </code>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px]"
+                        onClick={() => {
+                          navigator.clipboard.writeText(
+                            `https://imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}/submit`
+                          );
+                          toast.success("Submit URL কপি হয়েছে!");
+                        }}
+                      >
+                        কপি
+                      </Button>
+                    </div>
+                  </div>
+
+                  {apiGuideForm.inboundApiKey && (
+                    <div className="space-y-1">
+                      <span className="text-[11px] text-slate-500">
+                        পার্টনার সাইটের জন্য হেডার (`X-API-Key`):
+                      </span>
+                      <code className="block rounded-lg bg-white border px-2.5 py-1.5 font-mono text-[11px]">
+                        {apiGuideForm.inboundApiKey}
+                      </code>
+                    </div>
+                  )}
+
+                  <pre className="rounded-lg bg-slate-900 text-slate-100 p-3 overflow-x-auto text-[11px] leading-relaxed">
+{`POST /api/public/forms/${apiGuideForm.slug}/submit
+Content-Type: application/json
+X-Source: subdomain   // অথবা পার্টনার সাইট হলে: partner
+
+{
+  "fullName": "আবেদনকারীর নাম",
+  "fatherName": "পিতার নাম",
+  "phone": "017XXXXXXXX",
+  "institution": "প্রতিষ্ঠানের নাম",
+  "category": "ক্যাটাগরি",
+  "idType": "nid",          // "nid" অথবা "student_id"
+  "idNumber": "1234567890",
+  "photoUrl": "https://... বা data:image/jpeg;base64,...",
+  "idCardUrl": "https://... বা data:image/jpeg;base64,...",
+  "senderNumber": "017XXXXXXXX",
+  "transactionId": "9K7A2B3C4D"
+}`}
+                  </pre>
+                </div>
+
+                {/* 2. Outbound Webhook */}
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2.5">
+                  <h4 className="font-bold text-emerald-900 flex items-center gap-1.5">
+                    <ShieldAlert className="h-4 w-4 text-emerald-700" />
+                    ২. আমাদের থেকে পার্টনার ওয়েবসাইটে যে ডেটা পাঠানো হবে (পেমেন্ট তথ্য ছাড়া)
+                  </h4>
+                  <p className="text-[11px] text-emerald-900/80">
+                    আমাদের ওয়েবসাইট বা সাবডোমেন থেকে কেউ ফর্ম পূরণ করলে আপনার সেট করা{" "}
+                    <strong>Webhook URL</strong>-এ নিচের ফরম্যাটে ডেটা অটো-পাঠানো হবে।{" "}
+                    <strong>কোনো পেমেন্ট তথ্য (ফি, বিকাশ নাম্বার, TrxID) পাঠানো হবে না।</strong>
+                  </p>
+                  <pre className="rounded-lg bg-slate-900 text-slate-100 p-3 overflow-x-auto text-[11px] leading-relaxed">
+{`{
+  "event": "booking.created",
+  "source": "imamshahwaliullahbd",
+  "formSlug": "${apiGuideForm.slug}",
+  "formTitle": "${apiGuideForm.title}",
+  "bookingCode": "ISW-26-XXXXX",
+  "participant": {
+    "fullName": "...",
+    "fatherName": "...",
+    "phone": "017XXXXXXXX",
+    "institution": "...",
+    "category": "...",
+    "idType": "nid | student_id",
+    "idNumber": "...",
+    "photoUrl": "https://imamshahwaliullahbd.com/api/public/booking-media/...",
+    "idCardUrl": "https://imamshahwaliullahbd.com/api/public/booking-media/...",
+    "notes": "..."
+  },
+  "createdAt": "2026-12-08T..."
+}`}
+                  </pre>
+                </div>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </section>

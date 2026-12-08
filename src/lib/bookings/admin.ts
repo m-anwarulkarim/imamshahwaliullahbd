@@ -11,6 +11,7 @@ import {
   type AdminBookingFormRow,
   type AdminBookingSubmissionRow,
 } from "./types";
+import { dispatchPartnerWebhook } from "./sync";
 
 const formPayloadSchema = z.object({
   title: z.string().trim().min(2, "শিরোনাম আবশ্যক").max(260),
@@ -30,6 +31,11 @@ const formPayloadSchema = z.object({
   showInstitution: z.boolean().default(true),
   showEmail: z.boolean().default(false),
   showAddress: z.boolean().default(false),
+  showPhoto: z.boolean().default(true),
+  showIdCard: z.boolean().default(true),
+  webhookUrl: z.string().trim().max(500).optional().nullable(),
+  webhookSecret: z.string().trim().max(200).optional().nullable(),
+  inboundApiKey: z.string().trim().max(200).optional().nullable(),
   seatLimit: z.union([z.coerce.number().int().positive(), z.null(), z.literal("")]).optional(),
   isActive: z.boolean().default(true),
 });
@@ -117,6 +123,11 @@ export const adminCreateBookingForm = createServerFn({ method: "POST" })
       showInstitution: data.showInstitution,
       showEmail: data.showEmail,
       showAddress: data.showAddress,
+      showPhoto: data.showPhoto,
+      showIdCard: data.showIdCard,
+      webhookUrl: data.webhookUrl || null,
+      webhookSecret: data.webhookSecret || null,
+      inboundApiKey: data.inboundApiKey || null,
       seatLimit: typeof data.seatLimit === "number" ? data.seatLimit : null,
       isActive: data.isActive,
       createdAt: now,
@@ -157,6 +168,11 @@ export const adminUpdateBookingForm = createServerFn({ method: "POST" })
         showInstitution: data.showInstitution,
         showEmail: data.showEmail,
         showAddress: data.showAddress,
+        showPhoto: data.showPhoto,
+        showIdCard: data.showIdCard,
+        webhookUrl: data.webhookUrl || null,
+        webhookSecret: data.webhookSecret || null,
+        inboundApiKey: data.inboundApiKey || null,
         seatLimit: typeof data.seatLimit === "number" ? data.seatLimit : null,
         isActive: data.isActive,
         updatedAt: new Date(),
@@ -209,11 +225,19 @@ export const adminListBookingSubmissions = createServerFn({ method: "GET" })
         institution: bookingSubmissions.institution,
         address: bookingSubmissions.address,
         category: bookingSubmissions.category,
+        photoUrl: bookingSubmissions.photoUrl,
+        idType: bookingSubmissions.idType,
+        idNumber: bookingSubmissions.idNumber,
+        idCardUrl: bookingSubmissions.idCardUrl,
         notes: bookingSubmissions.notes,
         feeAmount: bookingSubmissions.feeAmount,
         paymentMethod: bookingSubmissions.paymentMethod,
         senderNumber: bookingSubmissions.senderNumber,
         transactionId: bookingSubmissions.transactionId,
+        source: bookingSubmissions.source,
+        externalId: bookingSubmissions.externalId,
+        webhookStatus: bookingSubmissions.webhookStatus,
+        webhookError: bookingSubmissions.webhookError,
         status: bookingSubmissions.status,
         adminNotes: bookingSubmissions.adminNotes,
         createdAt: bookingSubmissions.createdAt,
@@ -253,6 +277,33 @@ export const adminUpdateBookingSubmission = createServerFn({ method: "POST" })
       })
       .where(eq(bookingSubmissions.id, data.id));
     return { success: true };
+  });
+
+export const adminResendBookingWebhook = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((data: unknown) => z.object({ id: z.string().min(1) }).parse(data))
+  .handler(async ({ data, context }) => {
+    await verifyAdmin(context.userId);
+    const db = getDb();
+
+    const [submission] = await db
+      .select()
+      .from(bookingSubmissions)
+      .where(eq(bookingSubmissions.id, data.id))
+      .limit(1);
+    if (!submission) throw new Error("নিবন্ধন পাওয়া যায়নি।");
+
+    const [form] = await db
+      .select()
+      .from(bookingForms)
+      .where(eq(bookingForms.id, submission.formId))
+      .limit(1);
+    if (!form) throw new Error("ফর্ম পাওয়া যায়নি।");
+    if (!form.webhookUrl?.trim()) {
+      throw new Error("এই ফর্মে কোনো পার্টনার Webhook URL সেট করা নেই।");
+    }
+
+    return dispatchPartnerWebhook(db as never, form, submission, { force: true });
   });
 
 export const adminDeleteBookingSubmission = createServerFn({ method: "POST" })

@@ -1,0 +1,307 @@
+import { and, eq, ne, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+import * as schema from "../../../drizzle/schema";
+import { bookingForms, bookingSubmissions } from "../../../drizzle/schema/bookings";
+import { formatBookingCode, parseEligibility } from "./types";
+import { getBookingMediaById, persistBookingImage } from "./media";
+import { dispatchPartnerWebhook } from "./sync";
+
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, X-API-Key, Authorization, X-Source",
+  "Access-Control-Max-Age": "86400",
+};
+
+function jsonResponse(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      ...CORS_HEADERS,
+    },
+  });
+}
+
+function base64ToUint8Array(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+export async function handleBookingMediaRequest(
+  request: Request,
+  d1: D1Database
+): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
+  const url = new URL(request.url);
+  const id = url.pathname
+    .replace("/api/public/booking-media/", "")
+    .split("/")[0]
+    ?.split("?")[0];
+  if (!id) return new Response("Not found", { status: 404 });
+
+  const db = drizzle(d1, { schema });
+  const media = await getBookingMediaById(db as never, id);
+  if (!media) return new Response("Not found", { status: 404 });
+
+  const bytes = base64ToUint8Array(media.dataBase64);
+  return new Response(bytes as BodyInit, {
+    status: 200,
+    headers: {
+      "Content-Type": media.contentType,
+      "Cache-Control": "public, max-age=31536000, immutable",
+      ...CORS_HEADERS,
+    },
+  });
+}
+
+export async function handlePublicFormsApiRequest(
+  request: Request,
+  d1: D1Database
+): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
+  const url = new URL(request.url);
+  const subpath = url.pathname.replace(/^\/api\/public\/forms\/?/, "");
+  const parts = subpath.split("/").filter(Boolean);
+  const slug = parts[0];
+  const action = parts[1]; // undefined or "submit"
+
+  if (!slug) {
+    return jsonResponse({ error: "Form slug is required" }, 400);
+  }
+
+  const db = drizzle(d1, { schema });
+  const [form] = await db
+    .select()
+    .from(bookingForms)
+    .where(eq(bookingForms.slug, slug))
+    .limit(1);
+
+  if (!form) {
+    return jsonResponse({ error: "Form not found" }, 404);
+  }
+
+  // GET /api/public/forms/:slug — fetch form configuration for external subdomain/frontend
+  if (request.method === "GET" && !action) {
+    const [cnt] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(bookingSubmissions)
+      .where(
+        and(
+          eq(bookingSubmissions.formId, form.id),
+          ne(bookingSubmissions.status, "cancelled")
+        )
+      );
+
+    return jsonResponse({
+      id: form.id,
+      slug: form.slug,
+      title: form.title,
+      theme: form.theme,
+      organizer: form.organizer,
+      description: form.description,
+      eventDate: form.eventDate,
+      location: form.location,
+      eligibility: parseEligibility(form.eligibilityJson),
+      feeAmount: form.feeAmount,
+      paymentMethod: form.paymentMethod,
+      paymentNumber: form.paymentNumber,
+      paymentInstructions: form.paymentInstructions,
+      requirePaymentProof: form.requirePaymentProof,
+      fields: {
+        showFatherName: form.showFatherName,
+        showInstitution: form.showInstitution,
+        showEmail: form.showEmail,
+        showAddress: form.showAddress,
+        showPhoto: form.showPhoto,
+        showIdCard: form.showIdCard,
+      },
+      seatLimit: form.seatLimit,
+      submissionCount: Number(cnt?.count ?? 0),
+      isActive: form.isActive,
+    });
+  }
+
+  // POST /api/public/forms/:slug/submit — accept submission from separate subdomain OR partner website
+  if (request.method === "POST" && action === "submit") {
+    if (!form.isActive) {
+      return jsonResponse({ error: "এই ফর্মের নিবন্ধন বর্তমানে বন্ধ রয়েছে।" }, 403);
+    }
+
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body" }, 400);
+    }
+
+    // Support both flat JSON and nested { participant: { ... } } partner payloads
+    const p =
+      body["participant"] && typeof body["participant"] === "object"
+        ? (body["participant"] as Record<string, unknown>)
+        : body;
+
+    const rawSource = String(
+      request.headers.get("x-source") ?? body["source"] ?? "subdomain"
+    )
+      .trim()
+      .toLowerCase();
+    const source =
+      rawSource === "partner" || rawSource === "external"
+        ? "partner"
+        : rawSource === "website"
+          ? "website"
+          : "subdomain";
+
+    // Optional API Key verification when partner site sends data and form has an inboundApiKey configured
+    const providedKey =
+      request.headers.get("x-api-key")?.trim() ||
+      request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ||
+      "";
+    if (source === "partner" && form.inboundApiKey?.trim()) {
+      if (providedKey !== form.inboundApiKey.trim()) {
+        return jsonResponse({ error: "Invalid or missing X-API-Key" }, 401);
+      }
+    }
+
+    const fullName = String(p["fullName"] ?? p["full_name"] ?? p["name"] ?? "").trim();
+    const fatherName = String(p["fatherName"] ?? p["father_name"] ?? "").trim();
+    const phone = String(p["phone"] ?? p["mobile"] ?? "").trim();
+    const email = String(p["email"] ?? "").trim();
+    const institution = String(p["institution"] ?? "").trim();
+    const address = String(p["address"] ?? "").trim();
+    const category = String(p["category"] ?? "").trim();
+    const notes = String(p["notes"] ?? body["notes"] ?? "").trim();
+    const rawIdType = String(p["idType"] ?? p["id_type"] ?? "").trim().toLowerCase();
+    const idType =
+      rawIdType === "nid" || rawIdType === "voter_id"
+        ? "nid"
+        : rawIdType === "student_id" || rawIdType === "student"
+          ? "student_id"
+          : "";
+    const idNumber = String(p["idNumber"] ?? p["id_number"] ?? "").trim();
+    const senderNumber = String(body["senderNumber"] ?? body["sender_number"] ?? "").trim();
+    const transactionId = String(body["transactionId"] ?? body["transaction_id"] ?? body["trxId"] ?? "").trim();
+    const externalId = String(body["externalId"] ?? body["external_id"] ?? body["bookingCode"] ?? "").trim();
+
+    if (fullName.length < 2) {
+      return jsonResponse({ error: "নাম কমপক্ষে ২ অক্ষরের হতে হবে।" }, 400);
+    }
+    if (phone.length < 6) {
+      return jsonResponse({ error: "সঠিক মোবাইল নাম্বার দিন।" }, 400);
+    }
+
+    // Check seat limit
+    if (form.seatLimit && form.seatLimit > 0) {
+      const [cnt] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(bookingSubmissions)
+        .where(
+          and(
+            eq(bookingSubmissions.formId, form.id),
+            ne(bookingSubmissions.status, "cancelled")
+          )
+        );
+      if (Number(cnt?.count ?? 0) >= form.seatLimit) {
+        return jsonResponse({ error: "দুঃখিত, নির্ধারিত আসন সংখ্যা পূর্ণ হয়ে গেছে।" }, 409);
+      }
+    }
+
+    // For non-partner (subdomain) submissions, enforce payment proof if required
+    if (source !== "partner" && form.feeAmount > 0 && form.requirePaymentProof) {
+      if (!senderNumber && !transactionId) {
+        return jsonResponse(
+          { error: "পেমেন্ট নিশ্চিত করতে বিকাশ সেন্ডার নাম্বার বা TrxID প্রদান করুন।" },
+          400
+        );
+      }
+    }
+
+    // Persist optional photo and ID card images
+    const rawPhoto = String(p["photoDataUrl"] ?? p["photoUrl"] ?? p["photo_url"] ?? "").trim();
+    const rawIdCard = String(p["idCardDataUrl"] ?? p["idCardUrl"] ?? p["id_card_url"] ?? "").trim();
+
+    let photoUrl: string | null = null;
+    let idCardUrl: string | null = null;
+    try {
+      photoUrl = await persistBookingImage(db as never, rawPhoto);
+      idCardUrl = await persistBookingImage(db as never, rawIdCard);
+    } catch (imgErr) {
+      return jsonResponse(
+        { error: imgErr instanceof Error ? imgErr.message : "ইমেজ আপলোড ব্যর্থ হয়েছে।" },
+        400
+      );
+    }
+
+    const id = crypto.randomUUID();
+    const bookingCode = formatBookingCode();
+    const createdAt = new Date();
+
+    const newRow = {
+      id,
+      formId: form.id,
+      bookingCode,
+      fullName,
+      fatherName: fatherName || null,
+      phone,
+      email: email || null,
+      institution: institution || null,
+      address: address || null,
+      category: category || null,
+      photoUrl,
+      idType: idType || null,
+      idNumber: idNumber || null,
+      idCardUrl,
+      notes: notes || null,
+      feeAmount: source === "partner" ? 0 : form.feeAmount,
+      paymentMethod:
+        source === "partner"
+          ? "Partner Site"
+          : form.feeAmount > 0
+            ? (form.paymentMethod ?? "bKash")
+            : "Free",
+      senderNumber: source === "partner" ? null : senderNumber || null,
+      transactionId: source === "partner" ? null : transactionId || null,
+      source,
+      externalId: externalId || null,
+      webhookStatus: source === "partner" ? "skipped_inbound" : "not_configured",
+      webhookError: null,
+      status: "pending",
+      adminNotes: null,
+      createdAt,
+    };
+
+    await db.insert(bookingSubmissions).values(newRow);
+
+    // Outbound sync to partner website (WITHOUT payment info!) if not already from partner
+    let webhookStatus = newRow.webhookStatus;
+    if (source !== "partner" && form.webhookUrl?.trim()) {
+      const syncRes = await dispatchPartnerWebhook(db as never, form, newRow);
+      webhookStatus = syncRes.status;
+    }
+
+    return jsonResponse(
+      {
+        success: true,
+        submissionId: id,
+        bookingCode,
+        formTitle: form.title,
+        source,
+        webhookStatus,
+      },
+      201
+    );
+  }
+
+  return jsonResponse({ error: "Method or route not allowed" }, 405);
+}
