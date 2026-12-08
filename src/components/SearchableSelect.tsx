@@ -92,9 +92,9 @@ export function SearchableSelect({
           if (!disabled) setOpen((prev) => !prev);
         }}
         className={cn(
-          "flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3.5 text-left text-sm transition-colors focus:outline-none focus:border-[#0f5132] focus:ring-2 focus:ring-[#0f5132]/15",
-          disabled && "cursor-not-allowed bg-slate-50 text-slate-400 opacity-75",
-          open && "border-[#0f5132] ring-2 ring-[#0f5132]/15"
+          "flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-stone-200/90 bg-white px-3.5 text-left text-sm transition-colors focus:outline-none focus:border-[#5e1f10] focus:ring-2 focus:ring-[#5e1f10]/15",
+          disabled && "cursor-not-allowed bg-stone-50 text-slate-400 opacity-75",
+          open && "border-[#5e1f10] ring-2 ring-[#5e1f10]/15"
         )}
       >
         <span
@@ -108,7 +108,7 @@ export function SearchableSelect({
         <ChevronDown
           className={cn(
             "h-4 w-4 shrink-0 text-slate-400 transition-transform",
-            open && "rotate-180 text-[#0f5132]"
+            open && "rotate-180 text-[#5e1f10]"
           )}
         />
       </button>
@@ -127,7 +127,7 @@ export function SearchableSelect({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-7 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400/80 focus:outline-none focus:border-[#0f5132]"
+              className="h-9 w-full rounded-lg border border-stone-200 bg-white pl-8 pr-7 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400/80 focus:outline-none focus:border-[#5e1f10]"
             />
             {query && (
               <button
@@ -161,12 +161,12 @@ export function SearchableSelect({
                     className={cn(
                       "flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs sm:text-sm transition-colors",
                       isSelected
-                        ? "bg-[#0f5132]/10 font-semibold text-[#0f5132]"
-                        : "text-slate-700 hover:bg-slate-100"
+                        ? "bg-[#5e1f10]/10 font-semibold text-[#5e1f10]"
+                        : "text-slate-700 hover:bg-stone-100"
                     )}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#0f5132]" />}
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#5e1f10]" />}
                   </button>
                 );
               })

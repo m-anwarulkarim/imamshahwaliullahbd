@@ -74,7 +74,7 @@ export const Route = createFileRoute("/register/$slug")({
         <p className="mt-2 text-sm text-slate-500">
           The registration link you opened is either invalid or no longer available.
         </p>
-        <Button asChild className="mt-6 rounded-xl bg-[#0f5132] hover:bg-[#0c4228]">
+        <Button asChild className="mt-6 rounded-xl bg-[#5e1f10] hover:bg-[#47160b]">
           <Link to="/register">View Active Programs</Link>
         </Button>
       </div>
@@ -310,7 +310,7 @@ function StandaloneBookingLandingPage() {
   };
 
   const inputCls =
-    "h-11 rounded-xl bg-white border-slate-200/90 text-slate-900 placeholder:text-slate-400/70 placeholder:font-normal focus-visible:border-[#0f5132] focus-visible:ring-[#0f5132]/15 transition-colors";
+    "h-11 rounded-xl bg-white border-stone-200/90 text-slate-900 placeholder:text-slate-400/70 placeholder:font-normal focus-visible:border-[#5e1f10] focus-visible:ring-[#5e1f10]/15 transition-colors";
 
   const handleImagePick = async (
     file: File | undefined,
@@ -476,21 +476,21 @@ function StandaloneBookingLandingPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-[#f5f7f6] text-slate-900 antialiased selection:bg-[#0f5132]/15 selection:text-[#0f5132]">
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-[#faf8f5] text-slate-900 antialiased selection:bg-[#5e1f10]/15 selection:text-[#5e1f10]">
       <Toaster richColors position="top-center" />
 
-      {/* Standalone Minimal Top Header */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b3b24]/95 backdrop-blur-md text-white print:hidden">
+      {/* Standalone Minimal Top Header (Crisp Frosted White) */}
+      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/95 backdrop-blur-md text-slate-900 print:hidden">
         <div className="mx-auto max-w-6xl px-3 sm:px-6 min-h-14 py-2 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#d4af37] to-[#b59024] text-[#0b3b24] flex items-center justify-center font-extrabold text-xs shadow-xs shrink-0">
+            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#5e1f10] to-[#3f1308] text-[#ffd84d] flex items-center justify-center font-extrabold text-xs shadow-xs shrink-0">
               <FileCheck2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-[11.5px] sm:text-sm font-bold leading-tight tracking-tight text-white">
+              <p className="text-[11.5px] sm:text-sm font-bold leading-tight tracking-tight text-slate-900">
                 {isEn ? "Official Online Registration Portal" : "অফিসিয়াল অনলাইন নিবন্ধন পোর্টাল"}
               </p>
-              <p className="text-[10px] text-emerald-200/75 hidden sm:block leading-tight mt-0.5">
+              <p className="text-[10px] text-slate-500 hidden sm:block leading-tight mt-0.5">
                 {isSeminar2026
                   ? isEn
                     ? "Intellectual Seminar & Training Workshop 2026"
@@ -501,15 +501,15 @@ function StandaloneBookingLandingPage() {
           </div>
 
           {/* Language Toggle (Default EN, switchable to বাংলা) */}
-          <div className="inline-flex items-center rounded-full border border-white/15 bg-white/10 p-0.5 text-[11px] sm:text-xs shrink-0">
+          <div className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100/90 p-0.5 text-[11px] sm:text-xs shrink-0">
             <button
               type="button"
               onClick={() => setLang("en")}
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2.5 sm:px-3 py-1 font-semibold transition-all",
                 lang === "en"
-                  ? "bg-white text-[#0b3b24] shadow-xs"
-                  : "text-white/80 hover:text-white"
+                  ? "bg-[#5e1f10] text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               )}
             >
               <Globe className="h-3 w-3" />
@@ -521,8 +521,8 @@ function StandaloneBookingLandingPage() {
               className={cn(
                 "rounded-full px-2.5 sm:px-3 py-1 font-semibold transition-all",
                 lang === "bn"
-                  ? "bg-white text-[#0b3b24] shadow-xs"
-                  : "text-white/80 hover:text-white"
+                  ? "bg-[#5e1f10] text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               )}
             >
               বাংলা
@@ -614,23 +614,23 @@ function StandaloneBookingLandingPage() {
         </section>
       )}
 
-      {/* Compact Executive Landing Hero */}
+      {/* Clean Executive Light-Ivory Landing Hero */}
       <section
         className={cn(
-          "relative overflow-hidden bg-gradient-to-br from-[#082f1d] via-[#0d462b] to-[#115937] text-white",
+          "relative overflow-hidden border-b border-stone-200/80 bg-gradient-to-b from-[#f4eee5] via-[#f9f6f1] to-[#faf8f5] text-slate-900",
           receipt && "print:hidden"
         )}
       >
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          className="pointer-events-none absolute inset-0 opacity-60"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 20% 20%, #d4af37 0%, transparent 45%), radial-gradient(circle at 85% 30%, #34d399 0%, transparent 40%)",
+              "radial-gradient(circle at 12% 15%, rgba(212,175,55,0.12) 0%, transparent 45%), radial-gradient(circle at 88% 25%, rgba(94,31,16,0.06) 0%, transparent 45%)",
           }}
         />
-        <div className="relative mx-auto max-w-6xl px-3.5 sm:px-6 pt-6 pb-12 sm:pt-8 sm:pb-14 md:pt-10 md:pb-16">
+        <div className="relative mx-auto max-w-6xl px-3.5 sm:px-6 py-6 sm:py-8 md:py-9">
           <div className="flex flex-wrap items-center gap-2 mb-2.5 sm:mb-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] px-2.5 sm:px-3 py-0.5 text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-[#082f1d]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5e1f10]/20 bg-[#5e1f10]/[0.08] px-2.5 sm:px-3 py-0.5 text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider text-[#5e1f10]">
               <Sparkles className="h-3 w-3 shrink-0" />
               {isClosed
                 ? isEn
@@ -641,32 +641,32 @@ function StandaloneBookingLandingPage() {
                   : "নিবন্ধন চলছে"}
             </span>
             {form.feeAmount > 0 && (
-              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#d4af37]/45 bg-[#d4af37]/15 px-2.5 sm:px-3 py-0.5 text-[11px] font-bold text-[#f7de83]">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-300/80 bg-amber-50 px-2.5 sm:px-3 py-0.5 text-[11px] font-bold text-amber-900">
                 {isEn ? `Fee: ৳${form.feeAmount}` : `ফি: ${form.feeAmount} টাকা`}
               </span>
             )}
           </div>
 
-          <h1 className="max-w-3xl text-lg sm:text-3xl md:text-4xl font-extrabold leading-snug tracking-tight text-white break-words">
+          <h1 className="max-w-3xl text-lg sm:text-3xl md:text-[34px] font-extrabold leading-snug tracking-tight text-slate-900 break-words">
             {displayTitle}
           </h1>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1.5 text-xs sm:text-sm text-emerald-100/85">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-slate-600 font-medium">
             {displayDate && (
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-[#f3d46b] shrink-0" />
+                <Calendar className="h-3.5 w-3.5 text-[#8a351c] shrink-0" />
                 <span>{displayDate}</span>
               </span>
             )}
             {displayLocation && (
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-[#f3d46b] shrink-0" />
+                <MapPin className="h-3.5 w-3.5 text-[#8a351c] shrink-0" />
                 <span>{displayLocation}</span>
               </span>
             )}
             {form.seatLimit && (
               <span className="inline-flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-[#f3d46b] shrink-0" />
+                <Users className="h-3.5 w-3.5 text-[#8a351c] shrink-0" />
                 <span>{form.submissionCount}/{form.seatLimit}</span>
               </span>
             )}
@@ -676,9 +676,9 @@ function StandaloneBookingLandingPage() {
             <div className="mt-4 lg:hidden">
               <a
                 href="#registration-form"
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0b3b24] shadow-sm hover:bg-emerald-50 transition-colors"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#5e1f10] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#47160b] transition-colors"
               >
-                <CheckCircle2 className="h-4 w-4 text-[#0f5132] shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-[#ffd84d] shrink-0" />
                 {isEn ? "Jump to Registration Form" : "সরাসরি নিবন্ধন ফর্মে যান"}
               </a>
             </div>
@@ -689,32 +689,32 @@ function StandaloneBookingLandingPage() {
       {/* Main Two-Column Content */}
       <main
         className={cn(
-          "flex-1 mx-auto w-full max-w-6xl px-3 sm:px-6 -mt-7 sm:-mt-8 pb-12 sm:pb-16 relative z-10",
-          receipt && "print:mt-0 print:pb-0 print:px-0"
+          "flex-1 mx-auto w-full max-w-6xl px-3 sm:px-6 pt-6 sm:pt-8 pb-12 sm:pb-16 relative z-10",
+          receipt && "print:mt-0 print:pt-0 print:pb-0 print:px-0"
         )}
       >
         {receipt ? (
           /* Premium Single-Page Digital Registration Pass */
-          <div className="mx-auto max-w-xl overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/10 print:max-w-none print:rounded-2xl print:border-slate-300 print:shadow-none">
-            {/* Pass Top Emerald Banner */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#082f1d] via-[#0e4a2e] to-[#13603c] px-4 py-5 sm:px-8 sm:py-7 text-white">
+          <div className="mx-auto max-w-xl overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200/90 bg-white shadow-2xl shadow-stone-900/10 print:max-w-none print:rounded-2xl print:border-slate-300 print:shadow-none">
+            {/* Pass Top Royal Maroon Banner */}
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#451409] via-[#5e1f10] to-[#3f1308] px-4 py-5 sm:px-8 sm:py-7 text-white">
               <div
-                className="pointer-events-none absolute inset-0 opacity-15"
+                className="pointer-events-none absolute inset-0 opacity-20"
                 style={{
                   backgroundImage:
-                    "radial-gradient(circle at 85% 15%, #f3d46b 0%, transparent 45%)",
+                    "radial-gradient(circle at 85% 15%, #ffd84d 0%, transparent 45%)",
                 }}
               />
               <div className="relative flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] px-2.5 sm:px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#082f1d]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ffd84d] px-2.5 sm:px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#451409]">
                     <CheckCircle2 className="h-3 w-3 shrink-0" />
                     {isEn ? "Registration Received" : "নিবন্ধন গৃহীত হয়েছে"}
                   </span>
                   <h2 className="mt-2 sm:mt-2.5 text-base sm:text-2xl font-extrabold leading-snug tracking-tight">
                     {isEn ? "Thank You for Registering!" : "নিবন্ধনের জন্য জাযাকাল্লাহু খাইরান!"}
                   </h2>
-                  <p className="mt-1 text-xs sm:text-sm text-emerald-100/85 break-words">
+                  <p className="mt-1 text-xs sm:text-sm text-amber-100/85 break-words">
                     {receipt.formTitle}
                   </p>
                 </div>
@@ -722,32 +722,32 @@ function StandaloneBookingLandingPage() {
                   <img
                     src={receipt.photoUrl}
                     alt={receipt.fullName}
-                    className="h-12 w-12 sm:h-16 sm:w-16 rounded-xl sm:rounded-2xl object-cover border-2 border-[#d4af37]/70 shadow-md shrink-0"
+                    className="h-12 w-12 sm:h-16 sm:w-16 rounded-xl sm:rounded-2xl object-cover border-2 border-[#ffd84d]/70 shadow-md shrink-0"
                   />
                 )}
               </div>
             </div>
 
             {/* Ticket Divider with Notches */}
-            <div className="relative flex items-center justify-between px-4 sm:px-8 py-4 bg-gradient-to-b from-emerald-50/60 to-white border-b border-dashed border-slate-200">
+            <div className="relative flex items-center justify-between px-4 sm:px-8 py-4 bg-gradient-to-b from-[#faf6f0] to-white border-b border-dashed border-stone-200">
               <div className="w-full text-center">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-slate-400">
                   {isEn ? "Official Registration Code" : "অফিসিয়াল নিবন্ধন কোড"}
                 </p>
                 <div className="mt-1.5 flex items-center justify-center gap-2">
-                  <span className="whitespace-nowrap font-mono text-lg sm:text-3xl font-black tracking-[0.12em] sm:tracking-[0.16em] text-[#0f5132]">
+                  <span className="whitespace-nowrap font-mono text-lg sm:text-3xl font-black tracking-[0.12em] sm:tracking-[0.16em] text-[#5e1f10]">
                     {receipt.bookingCode}
                   </span>
                   <Button
                     type="button"
                     size="icon"
                     variant="outline"
-                    className="h-8 w-8 rounded-lg border-emerald-200 bg-white hover:bg-emerald-50 print:hidden shrink-0"
+                    className="h-8 w-8 rounded-lg border-stone-200 bg-white hover:bg-stone-50 print:hidden shrink-0"
                     onClick={() => handleCopyCode(receipt.bookingCode)}
                     aria-label="Copy code"
                   >
                     {copiedCode ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      <Check className="h-3.5 w-3.5 text-[#5e1f10]" />
                     ) : (
                       <Copy className="h-3.5 w-3.5 text-slate-600" />
                     )}
@@ -815,7 +815,7 @@ function StandaloneBookingLandingPage() {
                   <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
                     {isEn ? "Registration Fee" : "নিবন্ধন ফি"}
                   </p>
-                  <p className="mt-0.5 font-extrabold text-[#0f5132]">
+                  <p className="mt-0.5 font-extrabold text-[#5e1f10]">
                     {receipt.feeAmount > 0
                       ? isEn
                         ? `৳${receipt.feeAmount}`
@@ -862,7 +862,7 @@ function StandaloneBookingLandingPage() {
                 </Button>
                 <Button
                   type="button"
-                  className="rounded-xl h-11 flex-1 font-semibold bg-[#0f5132] hover:bg-[#0c4228] text-white"
+                  className="rounded-xl h-11 flex-1 font-semibold bg-[#5e1f10] hover:bg-[#47160b] text-white"
                   onClick={resetForm}
                 >
                   {isEn ? "Register Another Person" : "আরেকটি নিবন্ধন করুন"}
@@ -875,15 +875,15 @@ function StandaloneBookingLandingPage() {
             {/* Left Column: Theme + Eligibility + Payment Card */}
             <div className="min-w-0 space-y-4 sm:space-y-5 lg:sticky lg:top-20">
               {displayTheme && (
-                <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-sm">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0f5132] mb-2">
+                <div className="rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-white p-4 sm:p-6 shadow-xs">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#7a2815] mb-2">
                     {isEn ? "Seminar Theme" : "মূল প্রতিপাদ্য"}
                   </p>
                   <p className="text-xs sm:text-sm leading-relaxed text-slate-700 font-medium break-words">
                     “{displayTheme}”
                   </p>
                   {displayOrganizer && !isSeminar2026 && (
-                    <p className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    <p className="mt-3 pt-3 border-t border-stone-100 text-xs text-slate-500">
                       <span className="font-semibold text-slate-700">
                         {isEn ? "Organized by: " : "আয়োজনে: "}
                       </span>
@@ -894,9 +894,9 @@ function StandaloneBookingLandingPage() {
               )}
 
               {eligibilityList.length > 0 && (
-                <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-sm">
-                  <div className="flex items-center gap-2.5 sm:gap-3 pb-3.5 sm:pb-4 border-b border-slate-100">
-                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#0f5132]/10 text-[#0f5132]">
+                <div className="rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-white p-4 sm:p-6 shadow-xs">
+                  <div className="flex items-center gap-2.5 sm:gap-3 pb-3.5 sm:pb-4 border-b border-stone-100">
+                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#5e1f10]/10 text-[#5e1f10]">
                       <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
                     <div className="min-w-0">
@@ -911,7 +911,7 @@ function StandaloneBookingLandingPage() {
                   <ol className="mt-3.5 sm:mt-4 space-y-3 sm:space-y-3.5">
                     {eligibilityList.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2.5 sm:gap-3 text-[13px] sm:text-[13.5px] leading-relaxed">
-                        <span className="mt-0.5 flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full bg-[#0f5132] text-white text-[11px] sm:text-xs font-bold">
+                        <span className="mt-0.5 flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full bg-[#5e1f10] text-white text-[11px] sm:text-xs font-bold">
                           {idx + 1}
                         </span>
                         <span className="text-slate-700 break-words">{item}</span>
@@ -922,23 +922,23 @@ function StandaloneBookingLandingPage() {
               )}
 
               {form.feeAmount > 0 && (
-                <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white shadow-md shadow-slate-900/[0.04]">
-                  {/* Premium Top Bar */}
-                  <div className="bg-gradient-to-r from-[#0a3b24] via-[#0f5132] to-[#14643f] px-4 py-3.5 sm:px-5 sm:py-4 text-white flex items-center justify-between gap-2.5 sm:gap-3">
+                <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200/90 bg-white shadow-sm">
+                  {/* Executive Charcoal & Gold Top Bar */}
+                  <div className="bg-gradient-to-r from-[#231f20] via-[#312928] to-[#231f20] px-4 py-3.5 sm:px-5 sm:py-4 text-white flex items-center justify-between gap-2.5 sm:gap-3">
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                      <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-white/15 border border-white/20 text-[#f3d46b]">
+                      <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-white/10 border border-white/15 text-[#ffd84d]">
                         <Smartphone className="h-4 w-4 sm:h-5 sm:w-5" />
                       </div>
                       <div className="min-w-0">
                         <h2 className="text-sm sm:text-base font-bold leading-tight text-white">
                           {isEn ? "Registration Fee" : "নিবন্ধন ফি ও পেমেন্ট"}
                         </h2>
-                        <p className="text-[11px] text-emerald-100/80 mt-0.5 truncate">
+                        <p className="text-[11px] text-stone-300 mt-0.5 truncate">
                           {isEn ? "Mobile Banking (Send Money)" : "মোবাইল ব্যাংকিং (সেন্ড মানি)"}
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 whitespace-nowrap rounded-xl bg-[#d4af37] px-3 py-1 sm:px-3.5 sm:py-1.5 text-sm sm:text-base font-black tracking-tight text-[#082f1d] shadow-xs">
+                    <span className="shrink-0 whitespace-nowrap rounded-xl bg-[#ffd84d] px-3 py-1 sm:px-3.5 sm:py-1.5 text-sm sm:text-base font-black tracking-tight text-[#231f20] shadow-xs">
                       ৳{form.feeAmount}
                     </span>
                   </div>
@@ -978,7 +978,7 @@ function StandaloneBookingLandingPage() {
                           variant="outline"
                           size="sm"
                           onClick={handleCopyPayment}
-                          className="h-9 shrink-0 whitespace-nowrap rounded-xl border-[#0f5132]/25 bg-white hover:bg-[#0f5132] hover:text-white text-[#0f5132] text-xs sm:text-sm font-semibold transition-colors"
+                          className="h-9 shrink-0 whitespace-nowrap rounded-xl border-[#5e1f10]/25 bg-white hover:bg-[#5e1f10] hover:text-white text-[#5e1f10] text-xs sm:text-sm font-semibold transition-colors"
                         >
                           {copiedPayment ? (
                             <>
@@ -1094,7 +1094,7 @@ function StandaloneBookingLandingPage() {
                   {form.showAddress && (
                     <div className="space-y-3 rounded-xl sm:rounded-2xl border border-slate-200/75 bg-slate-50/50 p-3.5 sm:p-4">
                       <div className="flex items-center gap-1.5">
-                        <Home className="h-3.5 w-3.5 text-[#0f5132] shrink-0" />
+                        <Home className="h-3.5 w-3.5 text-[#5e1f10] shrink-0" />
                         <span className="text-xs font-bold text-slate-800">
                           {isEn ? "Address" : "ঠিকানা"}{" "}
                           <span className="text-rose-500">*</span>
@@ -1288,7 +1288,7 @@ function StandaloneBookingLandingPage() {
                         id="category"
                         value={categoryIdx}
                         onChange={(e) => setCategoryIdx(Number(e.target.value))}
-                        className="flex h-11 w-full min-w-0 max-w-full truncate rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:border-[#0f5132] focus:ring-2 focus:ring-[#0f5132]/15"
+                        className="flex h-11 w-full min-w-0 max-w-full truncate rounded-xl border border-stone-200/90 bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:border-[#5e1f10] focus:ring-2 focus:ring-[#5e1f10]/15"
                       >
                         {eligibilityList.map((opt, idx) => (
                           <option key={idx} value={idx}>
@@ -1306,7 +1306,7 @@ function StandaloneBookingLandingPage() {
                         <div className="flex flex-col justify-between gap-2 min-w-0">
                           <div className="flex items-center min-h-[26px]">
                             <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                              <Camera className="h-3.5 w-3.5 text-[#0f5132] shrink-0" />
+                              <Camera className="h-3.5 w-3.5 text-[#5e1f10] shrink-0" />
                               {isEn ? "Selfie Photo" : "সেলফি ছবি"}
                             </Label>
                           </div>
@@ -1324,20 +1324,20 @@ function StandaloneBookingLandingPage() {
                           />
 
                           {photoDataUrl ? (
-                            <div className="mt-auto flex h-[74px] items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2">
+                            <div className="mt-auto flex h-[74px] items-center gap-2 rounded-xl border border-amber-200/90 bg-amber-50/40 p-2">
                               <img
                                 src={photoDataUrl}
                                 alt="Selfie preview"
                                 className="h-12 w-12 rounded-lg object-cover border shrink-0"
                               />
-                              <span className="flex-1 min-w-0 truncate text-xs font-medium text-emerald-800">
+                              <span className="flex-1 min-w-0 truncate text-xs font-medium text-slate-800">
                                 {isEn ? "Selfie Captured" : "সেলফি যুক্ত হয়েছে"}
                               </span>
                               <Button
                                 type="button"
                                 size="icon"
                                 variant="ghost"
-                                className="h-7 w-7 shrink-0 text-[#0f5132] hover:bg-emerald-100/70"
+                                className="h-7 w-7 shrink-0 text-[#5e1f10] hover:bg-amber-100/70"
                                 onClick={openSelfieCamera}
                                 aria-label="Retake selfie"
                               >
@@ -1358,7 +1358,7 @@ function StandaloneBookingLandingPage() {
                             <button
                               type="button"
                               onClick={openSelfieCamera}
-                              className="mt-auto flex h-[74px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3 text-center text-xs font-medium text-slate-600 hover:border-[#0f5132] hover:bg-emerald-50/30 hover:text-[#0f5132] transition-colors"
+                              className="mt-auto flex h-[74px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-stone-300 bg-stone-50/60 px-3 text-center text-xs font-medium text-slate-600 hover:border-[#5e1f10] hover:bg-[#5e1f10]/[0.03] hover:text-[#5e1f10] transition-colors"
                             >
                               <Camera className="h-4 w-4 shrink-0" />
                               <span>{isEn ? "Take Selfie" : "সেলফি তুলুন"}</span>
@@ -1371,17 +1371,17 @@ function StandaloneBookingLandingPage() {
                         <div className="flex flex-col justify-between gap-2 min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-1 min-h-[26px]">
                             <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
-                              <IdCard className="h-3.5 w-3.5 text-[#0f5132] shrink-0" />
+                              <IdCard className="h-3.5 w-3.5 text-[#5e1f10] shrink-0" />
                               {isEn ? "ID Card" : "আইডি কার্ড"}
                             </Label>
-                            <div className="inline-flex shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[10px]">
+                            <div className="inline-flex shrink-0 rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-[10px]">
                               <button
                                 type="button"
                                 onClick={() => setIdType("nid")}
                                 className={cn(
                                   "whitespace-nowrap rounded-md px-1.5 py-0.5 font-semibold transition-colors",
                                   idType === "nid"
-                                    ? "bg-[#0f5132] text-white"
+                                    ? "bg-[#5e1f10] text-white"
                                     : "text-slate-600 hover:text-slate-900"
                                 )}
                               >
@@ -1393,7 +1393,7 @@ function StandaloneBookingLandingPage() {
                                 className={cn(
                                   "whitespace-nowrap rounded-md px-1.5 py-0.5 font-semibold transition-colors",
                                   idType === "student_id"
-                                    ? "bg-[#0f5132] text-white"
+                                    ? "bg-[#5e1f10] text-white"
                                     : "text-slate-600 hover:text-slate-900"
                                 )}
                               >
@@ -1403,13 +1403,13 @@ function StandaloneBookingLandingPage() {
                           </div>
 
                           {idCardDataUrl ? (
-                            <div className="mt-auto flex h-[74px] items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2">
+                            <div className="mt-auto flex h-[74px] items-center gap-2.5 rounded-xl border border-amber-200/90 bg-amber-50/40 p-2">
                               <img
                                 src={idCardDataUrl}
                                 alt="ID card preview"
                                 className="h-12 w-16 rounded-lg object-cover border shrink-0"
                               />
-                              <span className="flex-1 min-w-0 text-xs font-medium text-emerald-800 truncate">
+                              <span className="flex-1 min-w-0 text-xs font-medium text-slate-800 truncate">
                                 {idType === "nid"
                                   ? isEn
                                     ? "NID Added"
@@ -1430,7 +1430,7 @@ function StandaloneBookingLandingPage() {
                               </Button>
                             </div>
                           ) : (
-                            <label className="mt-auto flex h-[74px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3 text-center text-xs font-medium text-slate-500 hover:border-[#0f5132] hover:text-[#0f5132] transition-colors">
+                            <label className="mt-auto flex h-[74px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-stone-300 bg-stone-50/60 px-3 text-center text-xs font-medium text-slate-600 hover:border-[#5e1f10] hover:bg-[#5e1f10]/[0.03] hover:text-[#5e1f10] transition-colors">
                               <Upload className="h-4 w-4 shrink-0" />
                               <span>
                                 {idType === "nid"
@@ -1466,7 +1466,7 @@ function StandaloneBookingLandingPage() {
                             : `পেমেন্ট ভেরিফিকেশন (${form.feeAmount} টাকা)`}
                         </h3>
                         {form.requirePaymentProof && (
-                          <span className="text-[11px] font-semibold text-[#0f5132]">
+                          <span className="text-[11px] font-semibold text-[#5e1f10]">
                             {isEn ? "Required" : "আবশ্যক"}
                           </span>
                         )}
@@ -1553,7 +1553,7 @@ function StandaloneBookingLandingPage() {
                           ? "Any question or special note..."
                           : "কোনো প্রশ্ন বা বিশেষ তথ্য থাকলে লিখতে পারেন..."
                       }
-                      className="rounded-xl resize-none bg-white border-slate-200/90 text-slate-900 placeholder:text-slate-400/70 placeholder:font-normal focus-visible:border-[#0f5132] focus-visible:ring-[#0f5132]/15"
+                      className="rounded-xl resize-none bg-white border-stone-200/90 text-slate-900 placeholder:text-slate-400/70 placeholder:font-normal focus-visible:border-[#5e1f10] focus-visible:ring-[#5e1f10]/15"
                     />
                   </div>
 
@@ -1561,7 +1561,7 @@ function StandaloneBookingLandingPage() {
                     type="submit"
                     size="lg"
                     disabled={submitting || uploadingImage}
-                    className="w-full h-12 rounded-xl bg-[#0f5132] hover:bg-[#0b3f26] text-white text-sm sm:text-base font-bold shadow-lg shadow-[#0f5132]/20 transition-all"
+                    className="w-full h-12 rounded-xl bg-[#5e1f10] hover:bg-[#47160b] text-white text-sm sm:text-base font-bold shadow-lg shadow-[#5e1f10]/20 transition-all"
                   >
                     {submitting ? (
                       <>
@@ -1588,7 +1588,7 @@ function StandaloneBookingLandingPage() {
           <div className="w-full max-w-md overflow-hidden rounded-2xl sm:rounded-3xl bg-white shadow-2xl border border-slate-200">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0f5132]/10 text-[#0f5132]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#5e1f10]/10 text-[#5e1f10]">
                   <Camera className="h-4 w-4" />
                 </span>
                 <div>
@@ -1650,7 +1650,7 @@ function StandaloneBookingLandingPage() {
                 type="button"
                 disabled={!cameraReady}
                 onClick={captureSelfie}
-                className="flex-1 h-11 rounded-xl bg-[#0f5132] hover:bg-[#0b3f26] text-white font-bold"
+                className="flex-1 h-11 rounded-xl bg-[#5e1f10] hover:bg-[#47160b] text-white font-bold"
               >
                 <Camera className="mr-2 h-4 w-4" />
                 {isEn ? "Capture" : "ছবি তুলুন"}
