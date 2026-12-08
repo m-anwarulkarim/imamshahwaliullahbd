@@ -650,25 +650,20 @@ function BookingFormPage() {
 
                   {/* Optional Photo Upload */}
                   {form.showPhoto && (
-                    <div className="rounded-2xl border border-border/80 bg-muted/20 p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-sm font-semibold flex items-center gap-2">
-                          <Camera className="h-4 w-4 text-primary" />
-                          আপনার ছবি (ঐচ্ছিক)
-                        </Label>
-                        <span className="text-[11px] text-muted-foreground">দিতে চাইলে দিন</span>
-                      </div>
+                    <div className="space-y-2">
+                      <Label className="text-sm font-semibold flex items-center gap-2">
+                        <Camera className="h-4 w-4 text-primary" />
+                        ছবি (ঐচ্ছিক)
+                      </Label>
 
                       {photoDataUrl ? (
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-muted/20 p-2.5">
                           <img
                             src={photoDataUrl}
                             alt="Uploaded photo preview"
-                            className="h-16 w-16 rounded-xl object-cover border border-primary/20 shadow-xs"
+                            className="h-14 w-14 rounded-lg object-cover border"
                           />
-                          <div className="flex-1 text-xs text-muted-foreground">
-                            ছবি সংযুক্ত হয়েছে।
-                          </div>
+                          <span className="flex-1 text-xs text-muted-foreground">ছবি যুক্ত হয়েছে</span>
                           <Button
                             type="button"
                             size="sm"
@@ -681,9 +676,9 @@ function BookingFormPage() {
                           </Button>
                         </div>
                       ) : (
-                        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-primary/25 bg-background px-4 py-3 text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors">
+                        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-primary/25 bg-muted/10 px-4 py-3 text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors">
                           <Upload className="h-4 w-4" />
-                          <span>ছবি নির্বাচন করুন (JPG / PNG)</span>
+                          <span>ছবি আপলোড করুন</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -697,35 +692,32 @@ function BookingFormPage() {
                     </div>
                   )}
 
-                  {/* Voter ID (NID) or Student ID Card */}
+                  {/* Voter ID (NID) or Student ID Card Image Upload */}
                   {form.showIdCard && (
-                    <div className="rounded-2xl border border-border/80 bg-muted/20 p-4 space-y-3.5">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-sm font-semibold flex items-center gap-2">
-                          <IdCard className="h-4 w-4 text-primary" />
-                          পরিচয়পত্র (ভোটার আইডি / স্টুডেন্ট আইডি)
-                        </Label>
-                        <span className="text-[11px] text-muted-foreground">যেকোনো একটি</span>
-                      </div>
+                    <div className="space-y-2.5">
+                      <Label className="text-sm font-semibold flex items-center gap-2">
+                        <IdCard className="h-4 w-4 text-primary" />
+                        ভোটার আইডি / স্টুডেন্ট আইডি কার্ড (ঐচ্ছিক)
+                      </Label>
 
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => setIdType("nid")}
                           className={cn(
-                            "rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-semibold transition-all text-center",
+                            "rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold transition-all text-center",
                             idType === "nid"
                               ? "border-primary bg-primary text-primary-foreground shadow-xs"
                               : "border-input bg-background text-foreground hover:border-primary/40"
                           )}
                         >
-                          ভোটার আইডি কার্ড (NID)
+                          ভোটার আইডি কার্ড
                         </button>
                         <button
                           type="button"
                           onClick={() => setIdType("student_id")}
                           className={cn(
-                            "rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-semibold transition-all text-center",
+                            "rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold transition-all text-center",
                             idType === "student_id"
                               ? "border-primary bg-primary text-primary-foreground shadow-xs"
                               : "border-input bg-background text-foreground hover:border-primary/40"
@@ -735,67 +727,45 @@ function BookingFormPage() {
                         </button>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <Label htmlFor="idNumber" className="text-xs font-semibold">
-                          {idType === "nid"
-                            ? "ভোটার আইডি (NID) নাম্বার (ঐচ্ছিক)"
-                            : "স্টুডেন্ট আইডি নাম্বার (ঐচ্ছিক)"}
-                        </Label>
-                        <Input
-                          id="idNumber"
-                          value={idNumber}
-                          onChange={(e) => setIdNumber(e.target.value)}
-                          placeholder={
-                            idType === "nid"
-                              ? "আপনার NID নাম্বার লিখুন"
-                              : "আপনার স্টুডেন্ট আইডি / রোল নাম্বার লিখুন"
-                          }
-                          className="h-10 rounded-xl bg-background font-mono"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold">
-                          {idType === "nid"
-                            ? "ভোটার আইডি কার্ডের ছবি (ঐচ্ছিক)"
-                            : "স্টুডেন্ট আইডি কার্ডের ছবি (ঐচ্ছিক)"}
-                        </Label>
-                        {idCardDataUrl ? (
-                          <div className="flex items-center gap-3 rounded-xl border bg-background p-2.5">
-                            <img
-                              src={idCardDataUrl}
-                              alt="ID card preview"
-                              className="h-14 w-20 rounded-lg object-cover border"
-                            />
-                            <span className="flex-1 text-xs text-muted-foreground">
-                              আইডি কার্ডের ছবি সংযুক্ত হয়েছে।
-                            </span>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="h-8 text-xs text-destructive"
-                              onClick={() => setIdCardDataUrl("")}
-                            >
-                              <X className="mr-1 h-3.5 w-3.5" />
-                              মুছুন
-                            </Button>
-                          </div>
-                        ) : (
-                          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-primary/25 bg-background px-4 py-2.5 text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors">
-                            <Upload className="h-4 w-4" />
-                            <span>আইডি কার্ডের ছবি আপলোড করুন</span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) =>
-                                handleImagePick(e.target.files?.[0], setIdCardDataUrl, 900)
-                              }
-                            />
-                          </label>
-                        )}
-                      </div>
+                      {idCardDataUrl ? (
+                        <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-muted/20 p-2.5">
+                          <img
+                            src={idCardDataUrl}
+                            alt="ID card preview"
+                            className="h-14 w-20 rounded-lg object-cover border"
+                          />
+                          <span className="flex-1 text-xs text-muted-foreground">
+                            {idType === "nid" ? "ভোটার আইডি কার্ড যুক্ত হয়েছে" : "স্টুডেন্ট আইডি কার্ড যুক্ত হয়েছে"}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs text-destructive"
+                            onClick={() => setIdCardDataUrl("")}
+                          >
+                            <X className="mr-1 h-3.5 w-3.5" />
+                            মুছুন
+                          </Button>
+                        </div>
+                      ) : (
+                        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-primary/25 bg-muted/10 px-4 py-3 text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors">
+                          <Upload className="h-4 w-4" />
+                          <span>
+                            {idType === "nid"
+                              ? "ভোটার আইডি কার্ডের ছবি আপলোড করুন"
+                              : "স্টুডেন্ট আইডি কার্ডের ছবি আপলোড করুন"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleImagePick(e.target.files?.[0], setIdCardDataUrl, 900)
+                            }
+                          />
+                        </label>
+                      )}
                     </div>
                   )}
 
