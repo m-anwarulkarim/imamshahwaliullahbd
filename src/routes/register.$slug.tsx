@@ -213,10 +213,42 @@ function StandaloneBookingLandingPage() {
   const [copiedPayment, setCopiedPayment] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [formHighlighted, setFormHighlighted] = useState(false);
+  const [submitBtnInView, setSubmitBtnInView] = useState(false);
   const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
 
-  const handleScrollToForm = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const submitBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const isFormReadyToSubmit =
+    fullName.trim().length >= 2 &&
+    (!form.showFatherName || fatherName.trim().length > 0) &&
+    (!form.showAddress ||
+      (Boolean(districtEn) && Boolean(thanaEn) && villageArea.trim().length > 0)) &&
+    phone.trim().length >= 6 &&
+    (!form.showInstitution || institution.trim().length > 0) &&
+    (form.feeAmount === 0 ||
+      !form.requirePaymentProof ||
+      Boolean(senderNumber.trim() || transactionId.trim()));
+
+  useEffect(() => {
+    if (isClosed || receipt) {
+      setSubmitBtnInView(true);
+      return;
+    }
+    const el = submitBtnRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setSubmitBtnInView(Boolean(entry?.isIntersecting));
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isClosed, receipt]);
+
+  const scrollToRegistrationForm = (focusFieldId = "fullName") => {
     const target = document.getElementById("registration-form");
     if (!target) return;
 
@@ -226,11 +258,50 @@ function StandaloneBookingLandingPage() {
 
     setFormHighlighted(true);
     window.setTimeout(() => {
-      document.getElementById("fullName")?.focus({ preventScroll: true });
+      document.getElementById(focusFieldId)?.focus({ preventScroll: true });
     }, 520);
     window.setTimeout(() => {
       setFormHighlighted(false);
     }, 1500);
+  };
+
+  const handleScrollToForm = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    scrollToRegistrationForm("fullName");
+  };
+
+  const handleFloatingAction = () => {
+    if (isFormReadyToSubmit) {
+      formRef.current?.requestSubmit();
+      return;
+    }
+
+    // Find first missing required field so user lands right where needed
+    let focusId = "fullName";
+    if (fullName.trim().length < 2) {
+      focusId = "fullName";
+    } else if (form.showFatherName && !fatherName.trim()) {
+      focusId = "fatherName";
+    } else if (form.showAddress && !districtEn) {
+      focusId = "address-district";
+    } else if (form.showAddress && !thanaEn) {
+      focusId = "address-thana";
+    } else if (form.showAddress && !villageArea.trim()) {
+      focusId = "address-village";
+    } else if (phone.trim().length < 6) {
+      focusId = "phone";
+    } else if (form.showInstitution && !institution.trim()) {
+      focusId = "institution";
+    } else if (form.feeAmount > 0 && form.requirePaymentProof && !senderNumber.trim() && !transactionId.trim()) {
+      focusId = "senderNumber";
+    }
+
+    scrollToRegistrationForm(focusId);
+    toast.info(
+      isEn
+        ? "Please fill in the registration form first."
+        : "অনুগ্রহ করে আগে নিবন্ধন ফর্মটি পূরণ করুন।"
+    );
   };
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -1191,7 +1262,7 @@ function StandaloneBookingLandingPage() {
                   </p>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+                <form ref={formRef} onSubmit={handleSubmit} className="mt-6 space-y-5">
                   {errorMsg && (
                     <div
                       role="alert"
@@ -1711,6 +1782,7 @@ function StandaloneBookingLandingPage() {
                   </div>
 
                   <Button
+                    ref={submitBtnRef}
                     type="submit"
                     size="lg"
                     disabled={submitting || uploadingImage}
@@ -1816,6 +1888,50 @@ function StandaloneBookingLandingPage() {
               </Button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Smart Floating Bottom Register / Submit Button */}
+      {!isClosed && !receipt && !cameraOpen && (
+        <div
+          className={cn(
+            "fixed bottom-4 inset-x-3.5 sm:inset-x-auto sm:right-6 sm:bottom-6 z-40 print:hidden transition-all duration-300 ease-out",
+            submitBtnInView
+              ? "opacity-0 translate-y-5 pointer-events-none"
+              : "opacity-100 translate-y-0"
+          )}
+        >
+          <button
+            type="button"
+            disabled={submitting || uploadingImage}
+            onClick={handleFloatingAction}
+            className="group relative flex w-full sm:w-auto items-center justify-center gap-2.5 overflow-hidden rounded-full border border-[#d4af37]/60 bg-gradient-to-r from-[#5e1f10] via-[#762916] to-[#5e1f10] px-6 py-3.5 text-sm font-bold tracking-wide text-white shadow-2xl shadow-[#451409]/40 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[#451409]/50 active:scale-[0.98] disabled:opacity-70"
+          >
+            {!submitting && (
+              <span
+                className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                style={{ animation: "iswdriGoldSheen 4.5s ease-in-out infinite" }}
+              />
+            )}
+            <span className="relative inline-flex items-center gap-2">
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin text-[#ffd84d]" />
+                  <span>{isEn ? "Submitting..." : "জমা হচ্ছে..."}</span>
+                </>
+              ) : isFormReadyToSubmit ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4 text-[#ffd84d]" />
+                  <span>{isEn ? "Submit Registration" : "নিবন্ধন জমা দিন"}</span>
+                </>
+              ) : (
+                <>
+                  <span>{isEn ? "Register Now" : "এখনই নিবন্ধন করুন"}</span>
+                  <ArrowRight className="h-4 w-4 text-[#ffd84d] transition-transform duration-300 group-hover:translate-x-1" />
+                </>
+              )}
+            </span>
+          </button>
         </div>
       )}
 
