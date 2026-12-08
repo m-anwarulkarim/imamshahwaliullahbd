@@ -754,9 +754,13 @@ function StandaloneBookingLandingPage() {
                   </Button>
                 </div>
                 <p className="mt-1.5 text-[11px] sm:text-xs text-slate-500">
-                  {isEn
-                    ? "Present this pass at the seminar check-in desk. Payment verification is in progress."
-                    : "সেমিনারের দিন প্রবেশের সময় এই স্লিপটি দেখাবেন। পেমেন্ট যাচাইকরণ প্রক্রিয়াধীন।"}
+                  {receipt.feeAmount > 0
+                    ? isEn
+                      ? "Present this pass at the seminar check-in desk. Payment verification is in progress."
+                      : "সেমিনারের দিন প্রবেশের সময় এই স্লিপটি দেখাবেন। পেমেন্ট যাচাইকরণ প্রক্রিয়াধীন।"
+                    : isEn
+                      ? "Please save or print this digital pass and present it at the seminar check-in desk."
+                      : "অনুগ্রহ করে এই ডিজিটাল স্লিপটি সংরক্ষণ বা প্রিন্ট করে রাখুন এবং সেমিনারের দিন প্রবেশের সময় দেখান।"}
                 </p>
               </div>
             </div>
@@ -811,27 +815,46 @@ function StandaloneBookingLandingPage() {
                   </div>
                 )}
 
-                <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
-                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
-                    {isEn ? "Registration Fee" : "নিবন্ধন ফি"}
+                {receipt.feeAmount > 0 && (
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                      {isEn ? "Registration Fee" : "নিবন্ধন ফি"}
+                    </p>
+                    <p className="mt-0.5 font-extrabold text-[#5e1f10]">
+                      {isEn ? `৳${receipt.feeAmount}` : `৳${receipt.feeAmount} টাকা`}
+                    </p>
+                  </div>
+                )}
+
+                <div
+                  className={cn(
+                    "rounded-xl border px-3.5 py-2.5",
+                    receipt.feeAmount > 0
+                      ? "border-amber-200/70 bg-amber-50/60"
+                      : "border-[#5e1f10]/15 bg-[#faf6f0] sm:col-span-2"
+                  )}
+                >
+                  <p
+                    className={cn(
+                      "text-[10.5px] font-semibold uppercase tracking-wider",
+                      receipt.feeAmount > 0 ? "text-amber-700/80" : "text-[#7a2815]"
+                    )}
+                  >
+                    {isEn ? "Registration Status" : "স্ট্যাটাস"}
                   </p>
-                  <p className="mt-0.5 font-extrabold text-[#5e1f10]">
+                  <p
+                    className={cn(
+                      "mt-0.5 font-bold",
+                      receipt.feeAmount > 0 ? "text-amber-700" : "text-[#5e1f10]"
+                    )}
+                  >
                     {receipt.feeAmount > 0
                       ? isEn
-                        ? `৳${receipt.feeAmount}`
-                        : `৳${receipt.feeAmount} টাকা`
+                        ? "Pending Verification"
+                        : "যাচাইকরণ প্রক্রিয়াধীন"
                       : isEn
-                        ? "Free"
-                        : "বিনামূল্যে"}
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-amber-200/70 bg-amber-50/60 px-3.5 py-2.5">
-                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-amber-700/80">
-                    {isEn ? "Verification Status" : "স্ট্যাটাস"}
-                  </p>
-                  <p className="mt-0.5 font-bold text-amber-700">
-                    {isEn ? "Pending Verification" : "যাচাইকরণ প্রক্রিয়াধীন"}
+                        ? "Successfully Recorded"
+                        : "নিবন্ধন সফলভাবে গৃহীত হয়েছে"}
                   </p>
                 </div>
               </div>
@@ -918,6 +941,50 @@ function StandaloneBookingLandingPage() {
                       </li>
                     ))}
                   </ol>
+                </div>
+              )}
+
+              {form.feeAmount === 0 && isSeminar2026 && (
+                <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-white shadow-xs">
+                  <div className="border-b border-stone-100 bg-gradient-to-r from-[#faf6f0] to-white px-4 py-3.5 sm:px-6 sm:py-4 flex items-center gap-3">
+                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#5e1f10]/10 text-[#5e1f10]">
+                      <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                        {isEn ? "Program Highlights" : "কর্মশালার বিশেষত্ব ও সুবিধাসমূহ"}
+                      </h2>
+                      <p className="text-[11px] sm:text-xs text-slate-500">
+                        {isEn ? "Included for registered participants" : "নিবন্ধিত অংশগ্রহণকারীদের জন্য"}
+                      </p>
+                    </div>
+                  </div>
+                  <ul className="p-4 sm:p-6 space-y-3 text-[13px] sm:text-[13.5px] text-slate-700">
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#5e1f10]" />
+                      <span>
+                        {isEn
+                          ? "Refreshments & lunch arrangement for all participants."
+                          : "সকল অংশগ্রহণকারীর জন্য নাশতা ও দুপুরের খাবারের ব্যবস্থা।"}
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#5e1f10]" />
+                      <span>
+                        {isEn
+                          ? "Selected Islamic books and scholarly gift pack."
+                          : "নির্বাচিত বই ও উপহারসামগ্রী প্রদান।"}
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#5e1f10]" />
+                      <span>
+                        {isEn
+                          ? "Exclusive ‘Dawah Crest’ for registered participants."
+                          : "নিবন্ধিত অংশগ্রহণকারীদের জন্য বিশেষ ‘দাওয়াহ ক্রেস্ট’।"}
+                      </span>
+                    </li>
+                  </ul>
                 </div>
               )}
 
@@ -1668,7 +1735,7 @@ function StandaloneBookingLandingPage() {
           </p>
           {form.paymentNumber && (
             <p className="text-slate-500">
-              {isEn ? "Helpline / Payment: " : "হেল্পলাইন / পেমেন্ট: "}
+              {isEn ? "Helpline: " : "হেল্পলাইন: "}
               <span className="font-mono font-semibold text-slate-700">{form.paymentNumber}</span>
             </p>
           )}
