@@ -26,6 +26,9 @@ import {
   Upload,
   Globe,
   FileCheck2,
+  BookOpen,
+  Award,
+  UtensilsCrossed,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -917,74 +920,117 @@ function StandaloneBookingLandingPage() {
               )}
 
               {eligibilityList.length > 0 && (
-                <div className="rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-white p-4 sm:p-6 shadow-xs">
-                  <div className="flex items-center gap-2.5 sm:gap-3 pb-3.5 sm:pb-4 border-b border-stone-100">
-                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#5e1f10]/10 text-[#5e1f10]">
-                      <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
+                <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200/90 bg-white shadow-sm">
+                  <div className="h-1 bg-gradient-to-r from-[#5e1f10] via-[#d4af37] to-[#5e1f10]" />
+                  <div className="p-4 sm:p-6">
+                    <div className="flex items-center justify-between gap-2 pb-3.5 sm:pb-4 border-b border-stone-100">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#5e1f10] to-[#3f1308] text-[#ffd84d] shadow-xs">
+                          <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">
+                            {isEn ? "Who Can Register" : "যারা নিবন্ধন করতে পারবেন"}
+                          </h2>
+                          <p className="text-[11px] sm:text-xs text-slate-500">
+                            {isEn ? "Eligibility criteria & categories" : "অংশগ্রহণের যোগ্যতা ও ক্যাটাগরি"}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[10.5px] font-bold text-[#5e1f10]">
+                        {isEn ? `${eligibilityList.length} Groups` : `${eligibilityList.length}টি ক্যাটাগরি`}
+                      </span>
                     </div>
-                    <div className="min-w-0">
-                      <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                        {isEn ? "Who Can Register" : "যারা নিবন্ধন করতে পারবেন"}
-                      </h2>
-                      <p className="text-[11px] sm:text-xs text-slate-500">
-                        {isEn ? "Eligibility criteria & categories" : "অংশগ্রহণের যোগ্যতা ও ক্যাটাগরি"}
-                      </p>
-                    </div>
+
+                    <ol className="mt-3.5 sm:mt-4 space-y-2.5">
+                      {eligibilityList.map((item, idx) => (
+                        <li
+                          key={idx}
+                          className="group flex items-start gap-3 rounded-xl border border-stone-200/70 bg-gradient-to-r from-[#faf7f2] to-white px-3 py-2.5 sm:px-3.5 sm:py-3 transition-all hover:border-[#5e1f10]/30 hover:shadow-xs"
+                        >
+                          <span className="mt-0.5 flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg bg-[#5e1f10] font-mono text-[11px] font-extrabold text-[#ffd84d] shadow-2xs">
+                            0{idx + 1}
+                          </span>
+                          <span className="text-[12.5px] sm:text-[13.5px] font-medium leading-relaxed text-slate-800 break-words">
+                            {item}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
                   </div>
-                  <ol className="mt-3.5 sm:mt-4 space-y-3 sm:space-y-3.5">
-                    {eligibilityList.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5 sm:gap-3 text-[13px] sm:text-[13.5px] leading-relaxed">
-                        <span className="mt-0.5 flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full bg-[#5e1f10] text-white text-[11px] sm:text-xs font-bold">
-                          {idx + 1}
-                        </span>
-                        <span className="text-slate-700 break-words">{item}</span>
-                      </li>
-                    ))}
-                  </ol>
                 </div>
               )}
 
               {form.feeAmount === 0 && isSeminar2026 && (
-                <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200/80 bg-white shadow-xs">
-                  <div className="border-b border-stone-100 bg-gradient-to-r from-[#faf6f0] to-white px-4 py-3.5 sm:px-6 sm:py-4 flex items-center gap-3">
-                    <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#5e1f10]/10 text-[#5e1f10]">
-                      <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
+                <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200/90 bg-white shadow-sm">
+                  <div className="h-1 bg-gradient-to-r from-[#d4af37] via-[#5e1f10] to-[#d4af37]" />
+                  <div className="p-4 sm:p-6">
+                    <div className="flex items-center gap-2.5 sm:gap-3 pb-3.5 sm:pb-4 border-b border-stone-100">
+                      <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 border border-amber-200/80 text-[#5e1f10]">
+                        <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">
+                          {isEn ? "Program Highlights" : "কর্মশালার বিশেষত্ব ও সুবিধাসমূহ"}
+                        </h2>
+                        <p className="text-[11px] sm:text-xs text-slate-500">
+                          {isEn
+                            ? "Exclusive inclusions for registered participants"
+                            : "নিবন্ধিত অংশগ্রহণকারীদের জন্য বিশেষ আয়োজন"}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                        {isEn ? "Program Highlights" : "কর্মশালার বিশেষত্ব ও সুবিধাসমূহ"}
-                      </h2>
-                      <p className="text-[11px] sm:text-xs text-slate-500">
-                        {isEn ? "Included for registered participants" : "নিবন্ধিত অংশগ্রহণকারীদের জন্য"}
-                      </p>
+
+                    <div className="mt-3.5 sm:mt-4 space-y-2.5">
+                      <div className="flex items-start gap-3 rounded-xl border border-stone-200/70 bg-[#faf8f4]/80 p-3 transition-all hover:bg-white hover:border-[#d4af37]/70 hover:shadow-xs">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white border border-amber-200/80 text-[#5e1f10] shadow-2xs">
+                          <UtensilsCrossed className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-[13.5px] font-bold text-slate-900">
+                            {isEn ? "Refreshments & Lunch" : "নাশতা ও দুপুরের খাবার"}
+                          </p>
+                          <p className="mt-0.5 text-[11.5px] sm:text-xs text-slate-600 leading-relaxed">
+                            {isEn
+                              ? "Complete hospitality arranged for all registered participants."
+                              : "সকল অংশগ্রহণকারীর জন্য উন্নত নাশতা ও দুপুরের খাবারের ব্যবস্থা।"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3 rounded-xl border border-stone-200/70 bg-[#faf8f4]/80 p-3 transition-all hover:bg-white hover:border-[#d4af37]/70 hover:shadow-xs">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white border border-amber-200/80 text-[#5e1f10] shadow-2xs">
+                          <BookOpen className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-[13.5px] font-bold text-slate-900">
+                            {isEn ? "Selected Books & Gift Pack" : "নির্বাচিত বই ও উপহারসামগ্রী"}
+                          </p>
+                          <p className="mt-0.5 text-[11.5px] sm:text-xs text-slate-600 leading-relaxed">
+                            {isEn
+                              ? "Curated Islamic publications and scholarly seminar kit."
+                              : "গবেষণাধর্মী নির্বাচিত বই ও বিশেষ উপহারসামগ্রী প্রদান।"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3 rounded-xl border border-stone-200/70 bg-[#faf8f4]/80 p-3 transition-all hover:bg-white hover:border-[#d4af37]/70 hover:shadow-xs">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white border border-amber-200/80 text-[#5e1f10] shadow-2xs">
+                          <Award className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-[13.5px] font-bold text-slate-900">
+                            {isEn ? "Exclusive ‘Dawah Crest’" : "বিশেষ ‘দাওয়াহ ক্রেস্ট’"}
+                          </p>
+                          <p className="mt-0.5 text-[11.5px] sm:text-xs text-slate-600 leading-relaxed">
+                            {isEn
+                              ? "Commemorative honor crest for every registered attendee."
+                              : "নিবন্ধিত অংশগ্রহণকারীদের জন্য বিশেষ সম্মাননা স্মারক।"}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                  <ul className="p-4 sm:p-6 space-y-3 text-[13px] sm:text-[13.5px] text-slate-700">
-                    <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#5e1f10]" />
-                      <span>
-                        {isEn
-                          ? "Refreshments & lunch arrangement for all participants."
-                          : "সকল অংশগ্রহণকারীর জন্য নাশতা ও দুপুরের খাবারের ব্যবস্থা।"}
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#5e1f10]" />
-                      <span>
-                        {isEn
-                          ? "Selected Islamic books and scholarly gift pack."
-                          : "নির্বাচিত বই ও উপহারসামগ্রী প্রদান।"}
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#5e1f10]" />
-                      <span>
-                        {isEn
-                          ? "Exclusive ‘Dawah Crest’ for registered participants."
-                          : "নিবন্ধিত অংশগ্রহণকারীদের জন্য বিশেষ ‘দাওয়াহ ক্রেস্ট’।"}
-                      </span>
-                    </li>
-                  </ul>
                 </div>
               )}
 
