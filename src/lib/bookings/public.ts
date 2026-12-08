@@ -90,6 +90,7 @@ const submitBookingSchema = z.object({
   idNumber: z.string().trim().max(120).optional().default(""),
   idCardDataUrl: z.string().max(1_000_000).optional().default(""),
   notes: z.string().trim().max(500).optional().default(""),
+  paymentMethod: z.string().trim().max(60).optional().default(""),
   senderNumber: z.string().trim().max(30).optional().default(""),
   transactionId: z.string().trim().max(80).optional().default(""),
 });
@@ -165,7 +166,10 @@ export const submitBooking = createServerFn({ method: "POST" })
       idCardUrl,
       notes: data.notes.trim() || null,
       feeAmount: form.feeAmount,
-      paymentMethod: form.feeAmount > 0 ? (form.paymentMethod ?? "bKash") : "Free",
+      paymentMethod:
+        form.feeAmount > 0
+          ? data.paymentMethod.trim() || form.paymentMethod || "bKash / Nagad / Rocket"
+          : "Free",
       senderNumber: data.senderNumber.trim() || null,
       transactionId: data.transactionId.trim() || null,
       source: "website",

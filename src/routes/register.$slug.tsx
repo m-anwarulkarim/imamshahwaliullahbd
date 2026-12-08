@@ -104,9 +104,9 @@ const SEMINAR_2026_EN = {
     "A specialized day-long intellectual seminar and practical training workshop designed to build ideological clarity, research capability, and collaborative leadership among emerging scholars and university students.",
   eventDate: "2026",
   location: "Dhaka, Bangladesh",
-  paymentMethod: "bKash",
+  paymentMethod: "bKash / Nagad / Rocket",
   paymentInstructions:
-    "Send Money of ৳200 to the bKash number above, then enter your bKash sender number and Transaction ID (TrxID) in the form to confirm your seat.",
+    "Send Money of ৳200 via bKash, Nagad, or Rocket to the personal number above, then enter your sender number and Transaction ID (TrxID) in the form to confirm your seat.",
   eligibility: [
     "University students who have completed Dawra-e-Hadith from a Qawmi Madrasa.",
     "Public and private university students who are currently studying in a madrasa.",
@@ -163,6 +163,7 @@ function StandaloneBookingLandingPage() {
   const [photoDataUrl, setPhotoDataUrl] = useState("");
   const [idType, setIdType] = useState<"" | "nid" | "student_id">("student_id");
   const [idCardDataUrl, setIdCardDataUrl] = useState("");
+  const [paymentChannel, setPaymentChannel] = useState<"bKash" | "Nagad" | "Rocket">("bKash");
   const [senderNumber, setSenderNumber] = useState("");
   const [transactionId, setTransactionId] = useState("");
   const [notes, setNotes] = useState("");
@@ -205,7 +206,7 @@ function StandaloneBookingLandingPage() {
     try {
       await navigator.clipboard.writeText(form.paymentNumber);
       setCopiedPayment(true);
-      toast.success(isEn ? "bKash number copied!" : "বিকাশ নাম্বার কপি হয়েছে!");
+      toast.success(isEn ? "Payment number copied!" : "পেমেন্ট নাম্বার কপি হয়েছে!");
       setTimeout(() => setCopiedPayment(false), 2000);
     } catch {
       toast.error(isEn ? "Copy failed. Please copy manually." : "কপি করা যায়নি।");
@@ -247,6 +248,7 @@ function StandaloneBookingLandingPage() {
           idNumber: "",
           idCardDataUrl: form.showIdCard ? idCardDataUrl : "",
           notes,
+          paymentMethod: paymentChannel,
           senderNumber,
           transactionId,
         },
@@ -649,59 +651,83 @@ function StandaloneBookingLandingPage() {
               )}
 
               {form.feeAmount > 0 && (
-                <div className="rounded-3xl border border-pink-200/70 bg-gradient-to-br from-pink-50/70 via-white to-rose-50/40 p-6 shadow-sm">
-                  <div className="flex items-center justify-between gap-2 pb-4 border-b border-pink-100">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E2136E] text-white shadow-sm">
+                <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-md shadow-slate-900/[0.04]">
+                  {/* Premium Top Bar */}
+                  <div className="bg-gradient-to-r from-[#0a3b24] via-[#0f5132] to-[#14643f] px-5 py-4 text-white flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/15 border border-white/20 text-[#f3d46b]">
                         <Smartphone className="h-5 w-5" />
                       </div>
-                      <div>
-                        <h2 className="text-base font-bold text-slate-900">
-                          {isEn ? "Registration Fee & Payment" : "নিবন্ধন ফি ও পেমেন্ট"}
+                      <div className="min-w-0">
+                        <h2 className="text-sm sm:text-base font-bold leading-tight text-white">
+                          {isEn ? "Registration Fee" : "নিবন্ধন ফি ও পেমেন্ট"}
                         </h2>
-                        <p className="text-xs text-slate-500">{displayPaymentMethod}</p>
+                        <p className="text-[11px] text-emerald-100/80 mt-0.5">
+                          {isEn ? "Mobile Banking (Send Money)" : "মোবাইল ব্যাংকিং (সেন্ড মানি)"}
+                        </p>
                       </div>
                     </div>
-                    <span className="rounded-full bg-[#E2136E] px-3.5 py-1 text-sm font-extrabold text-white shadow-xs">
-                      ৳ {form.feeAmount}
+                    <span className="shrink-0 whitespace-nowrap rounded-xl bg-[#d4af37] px-3.5 py-1.5 text-sm sm:text-base font-black tracking-tight text-[#082f1d] shadow-xs">
+                      ৳{form.feeAmount}
                     </span>
                   </div>
 
-                  {form.paymentNumber && (
-                    <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-pink-200/80 bg-white px-4 py-3.5">
-                      <div>
-                        <p className="text-[11px] font-medium text-slate-400">
-                          {displayPaymentMethod} {isEn ? "Number (Send Money)" : "নাম্বার (সেন্ড মানি)"}
-                        </p>
-                        <p className="font-mono text-xl font-extrabold tracking-wider text-slate-900">
-                          {form.paymentNumber}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={handleCopyPayment}
-                        className="rounded-xl border-pink-200 hover:bg-pink-50 text-[#E2136E] font-semibold"
-                      >
-                        {copiedPayment ? (
-                          <>
-                            <Check className="mr-1.5 h-4 w-4 text-emerald-600" />
-                            {isEn ? "Copied" : "কপি হয়েছে"}
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="mr-1.5 h-4 w-4" />
-                            {isEn ? "Copy" : "কপি করুন"}
-                          </>
-                        )}
-                      </Button>
+                  <div className="p-5 space-y-4">
+                    {/* Accepted Methods: bKash, Nagad, Rocket */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2136E]/25 bg-[#E2136E]/[0.07] px-3 py-1 text-xs font-bold text-[#C81062]">
+                        <span className="h-2 w-2 rounded-full bg-[#E2136E]" />
+                        {isEn ? "bKash" : "বিকাশ"}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F26522]/30 bg-[#F26522]/[0.08] px-3 py-1 text-xs font-bold text-[#D94E0F]">
+                        <span className="h-2 w-2 rounded-full bg-[#F26522]" />
+                        {isEn ? "Nagad" : "নগদ"}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8C3494]/25 bg-[#8C3494]/[0.07] px-3 py-1 text-xs font-bold text-[#7A2982]">
+                        <span className="h-2 w-2 rounded-full bg-[#8C3494]" />
+                        {isEn ? "Rocket" : "রকেট"}
+                      </span>
                     </div>
-                  )}
 
-                  <p className="mt-4 text-xs sm:text-[13px] leading-relaxed text-slate-600">
-                    {displayPaymentInstructions}
-                  </p>
+                    {/* Number Copy Box */}
+                    {form.paymentNumber && (
+                      <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3.5">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-slate-500">
+                            {isEn
+                              ? "Personal Number (bKash / Nagad / Rocket)"
+                              : "পার্সোনাল নাম্বার (বিকাশ / নগদ / রকেট)"}
+                          </p>
+                          <p className="mt-0.5 font-mono text-lg sm:text-xl font-extrabold tracking-wider text-slate-900">
+                            {form.paymentNumber}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleCopyPayment}
+                          className="shrink-0 whitespace-nowrap rounded-xl border-[#0f5132]/25 bg-white hover:bg-[#0f5132] hover:text-white text-[#0f5132] font-semibold transition-colors"
+                        >
+                          {copiedPayment ? (
+                            <>
+                              <Check className="mr-1.5 h-3.5 w-3.5" />
+                              {isEn ? "Copied" : "কপি হয়েছে"}
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="mr-1.5 h-3.5 w-3.5" />
+                              {isEn ? "Copy" : "কপি"}
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    )}
+
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600">
+                      {displayPaymentInstructions}
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -1043,13 +1069,13 @@ function StandaloneBookingLandingPage() {
                   {/* Payment Proof Section */}
                   {form.feeAmount > 0 && (
                     <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5 space-y-3.5">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                           {isEn
                             ? `Payment Verification (৳${form.feeAmount})`
                             : `পেমেন্ট ভেরিফিকেশন (${form.feeAmount} টাকা)`}
                         </h3>
-                        <span className="text-[11px] font-semibold text-[#E2136E]">
+                        <span className="text-[11px] font-semibold text-[#0f5132]">
                           {form.requirePaymentProof
                             ? isEn
                               ? "Required"
@@ -1060,13 +1086,40 @@ function StandaloneBookingLandingPage() {
                         </span>
                       </div>
 
+                      {/* Payment Method Selector */}
+                      <div className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            { id: "bKash", labelEn: "bKash", labelBn: "বিকাশ", active: "border-[#E2136E] bg-[#E2136E] text-white" },
+                            { id: "Nagad", labelEn: "Nagad", labelBn: "নগদ", active: "border-[#F26522] bg-[#F26522] text-white" },
+                            { id: "Rocket", labelEn: "Rocket", labelBn: "রকেট", active: "border-[#8C3494] bg-[#8C3494] text-white" },
+                          ] as const
+                        ).map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setPaymentChannel(m.id)}
+                            className={cn(
+                              "rounded-xl border py-2 text-xs font-bold transition-all text-center",
+                              paymentChannel === m.id
+                                ? `${m.active} shadow-xs`
+                                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                            )}
+                          >
+                            {isEn ? m.labelEn : m.labelBn}
+                          </button>
+                        ))}
+                      </div>
+
                       <div className="grid gap-3.5 sm:grid-cols-2">
                         <div className="space-y-1.5">
                           <Label
                             htmlFor="senderNumber"
                             className="text-xs font-semibold text-slate-700"
                           >
-                            {isEn ? "bKash Sender Number" : "যে নাম্বার থেকে টাকা পাঠিয়েছেন"}{" "}
+                            {isEn
+                              ? `${paymentChannel} Sender Number`
+                              : `যে নাম্বার থেকে টাকা পাঠিয়েছেন`}{" "}
                             {form.requirePaymentProof && <span className="text-rose-500">*</span>}
                           </Label>
                           <Input
