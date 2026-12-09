@@ -15,6 +15,44 @@ function toAbsoluteUrl(url: string | null | undefined): string | null {
   return `${SITE_ORIGIN}/${url}`;
 }
 
+function parseLocationParts(address: string | null | undefined): {
+  division: string | null;
+  district: string | null;
+  upazila: string | null;
+  village: string | null;
+} {
+  if (!address) return { division: null, district: null, upazila: null, village: null };
+  const parts = address
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length >= 4) {
+    return {
+      division: parts[parts.length - 1] ?? null,
+      district: parts[parts.length - 2] ?? null,
+      upazila: parts[parts.length - 3] ?? null,
+      village: parts.slice(0, parts.length - 3).join(", ") || null,
+    };
+  }
+  if (parts.length === 3) {
+    return {
+      division: null,
+      district: parts[2] ?? null,
+      upazila: parts[1] ?? null,
+      village: parts[0] ?? null,
+    };
+  }
+  if (parts.length === 2) {
+    return {
+      division: null,
+      district: parts[1] ?? null,
+      upazila: parts[0] ?? null,
+      village: null,
+    };
+  }
+  return { division: null, district: null, upazila: null, village: parts[0] ?? null };
+}
+
 /**
  * Builds the strictly sanitized outbound payload for partner websites.
  * IMPORTANT: Payment-related fields (feeAmount, paymentMethod, senderNumber, transactionId)
@@ -42,6 +80,7 @@ export function buildSanitizedPartnerPayload(
     | "createdAt"
   >
 ) {
+  const loc = parseLocationParts(submission.address);
   return {
     event: "booking.created",
     source: "imamshahwaliullahbd",
@@ -58,6 +97,10 @@ export function buildSanitizedPartnerPayload(
       institution: submission.institution ?? null,
       previousInstitution: submission.previousInstitution ?? null,
       address: submission.address ?? null,
+      division: loc.division,
+      district: loc.district,
+      upazila: loc.upazila,
+      village: loc.village,
       category: submission.category ?? null,
       idType: submission.idType ?? null,
       idNumber: submission.idNumber ?? null,

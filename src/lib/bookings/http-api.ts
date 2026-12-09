@@ -183,7 +183,13 @@ export async function handlePublicFormsApiRequest(
     const previousInstitution = String(
       p["previousInstitution"] ?? p["previous_institution"] ?? p["previousMadrasa"] ?? ""
     ).trim();
-    const address = String(p["address"] ?? "").trim();
+    const division = String(p["division"] ?? "").trim();
+    const district = String(p["district"] ?? "").trim();
+    const upazila = String(p["upazila"] ?? p["thana"] ?? "").trim();
+    const village = String(p["village"] ?? "").trim();
+    const rawAddress = String(p["address"] ?? "").trim();
+    const address =
+      rawAddress || [village, upazila, district, division].filter(Boolean).join(", ");
     const category = String(p["category"] ?? "").trim();
     const notes = String(p["notes"] ?? body["notes"] ?? "").trim();
     const rawIdType = String(p["idType"] ?? p["id_type"] ?? "").trim().toLowerCase();
