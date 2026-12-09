@@ -78,6 +78,7 @@ function AdminBookingsPage() {
 
   const [selectedFormId, setSelectedFormId] = useState<string>(initialFormId ?? "all");
   const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>("all");
+  const [sourceFilter, setSourceFilter] = useState<"all" | "website" | "partner" | "subdomain">("all");
   const [activeRow, setActiveRow] = useState<AdminBookingSubmissionRow | null>(null);
   const [editStatus, setEditStatus] = useState<BookingStatus>("pending");
   const [editNotes, setEditNotes] = useState("");
@@ -135,6 +136,7 @@ function AdminBookingsPage() {
   const filteredRows = allRows.filter((row) => {
     if (selectedFormId !== "all" && row.formId !== selectedFormId) return false;
     if (statusFilter !== "all" && row.status !== statusFilter) return false;
+    if (sourceFilter !== "all" && (row.source ?? "website") !== sourceFilter) return false;
     return true;
   });
 
@@ -243,6 +245,20 @@ function AdminBookingsPage() {
                 ))}
               </select>
 
+              <select
+                value={sourceFilter}
+                onChange={(e) =>
+                  setSourceFilter(e.target.value as "all" | "website" | "partner" | "subdomain")
+                }
+                className="h-9 max-w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#5542F6]/20"
+                aria-label="Filter by source"
+              >
+                <option value="all">সকল সোর্স</option>
+                <option value="website">আমাদের সাইট</option>
+                <option value="partner">পার্টনার সাইট</option>
+                <option value="subdomain">সাবডোমেন</option>
+              </select>
+
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
                 {(["all", "pending", "confirmed", "cancelled"] as const).map((st) => (
                   <button
@@ -271,7 +287,12 @@ function AdminBookingsPage() {
           exportRow={(r) => ({
             "সিরিয়াল নম্বর": r.bookingCode,
             "ফর্ম": r.formTitle,
-            "সোর্স": r.source ?? "website",
+            "সোর্স":
+              r.source === "partner"
+                ? "পার্টনার সাইট"
+                : r.source === "subdomain"
+                  ? "সাবডোমেন"
+                  : "আমাদের সাইট",
             "নাম": r.fullName,
             "পিতার নাম": r.fatherName ?? "",
             "মোবাইল": r.phone,
@@ -416,6 +437,52 @@ function AdminBookingsPage() {
                   )}
                 </div>
               ),
+            },
+            {
+              label: "সোর্স ও সিঙ্ক",
+              render: (r) => {
+                const src = r.source ?? "website";
+                const srcBadge =
+                  src === "partner"
+                    ? {
+                        label: "পার্টনার সাইট",
+                        cls: "bg-indigo-50 text-indigo-700 border-indigo-200",
+                      }
+                    : src === "subdomain"
+                      ? {
+                          label: "সাবডোমেন",
+                          cls: "bg-sky-50 text-sky-700 border-sky-200",
+                        }
+                      : {
+                          label: "আমাদের সাইট",
+                          cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
+                        };
+
+                return (
+                  <div className="space-y-1 min-w-[115px]">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                        srcBadge.cls
+                      )}
+                    >
+                      <Globe className="h-2.5 w-2.5 shrink-0" />
+                      {srcBadge.label}
+                    </span>
+                    <div className="text-[10.5px] font-medium">
+                      {r.webhookStatus === "sent" ? (
+                        <span className="text-emerald-600">✓ পার্টনারে সিঙ্কড</span>
+                      ) : r.webhookStatus === "failed" ? (
+                        <span className="text-rose-600">✕ সিঙ্ক ব্যর্থ</span>
+                      ) : r.webhookStatus === "skipped_inbound" ? (
+                        <span className="text-indigo-600">← পার্টনার আগত</span>
+                      ) : (
+                        <span className="text-slate-400">সিঙ্ক করা হয়নি</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              },
             },
             {
               label: "স্ট্যাটাস",
