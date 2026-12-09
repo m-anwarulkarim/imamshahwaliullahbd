@@ -269,7 +269,7 @@ function AdminBookingsPage() {
             </div>
           }
           exportRow={(r) => ({
-            "রেজিস্ট্রেশন কোড": r.bookingCode,
+            "সিরিয়াল নম্বর": r.bookingCode,
             "ফর্ম": r.formTitle,
             "সোর্স": r.source ?? "website",
             "নাম": r.fullName,
@@ -298,7 +298,7 @@ function AdminBookingsPage() {
           })}
           columns={[
             {
-              label: "কোড ও তারিখ",
+              label: "সিরিয়াল ও তারিখ",
               render: (r) => (
                 <div className="space-y-0.5">
                   <span className="font-mono text-xs font-bold text-[#5542F6]">

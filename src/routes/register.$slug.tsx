@@ -57,10 +57,10 @@ export const Route = createFileRoute("/register/$slug")({
     const isSeminar2026 = loaderData.slug === "intellectual-seminar-2026";
     return seo({
       title: isSeminar2026
-        ? "Day-Long Intellectual Seminar & Training Workshop 2026 — Registration"
+        ? "Day-Long Intellectual Seminar & Training Workshop 2027 — Registration"
         : `${loaderData.title} — Registration`,
       description: isSeminar2026
-        ? "Online registration for the Day-Long Intellectual Seminar & Training Workshop 2026, jointly organized by Payam-e-Insaniyat Bangladesh and Bangladesh Jamiatul Musliheen."
+        ? "Online registration for the Day-Long Intellectual Seminar & Training Workshop 2027, jointly organized by Payam-e-Insaniyat Bangladesh and Bangladesh Jamiatul Musliheen."
         : loaderData.theme || loaderData.description || `${loaderData.title} online registration.`,
       path: `/register/${params.slug}`,
       ogType: "article",
@@ -105,13 +105,13 @@ interface SubmittedReceipt {
 }
 
 const SEMINAR_2026_EN = {
-  title: "Day-Long Intellectual Seminar & Training Workshop 2026",
+  title: "Day-Long Intellectual Seminar & Training Workshop 2027",
   theme:
     "Building a unified stream of scattered Islamic efforts and the role of madrasa-background general students in addressing intellectual apostasy (Fikri Irtidad) and contemporary ideological challenges",
   organizer: "Payam-e-Insaniyat Bangladesh & Bangladesh Jamiatul Musliheen",
   description:
     "A specialized day-long intellectual seminar and practical training workshop designed to build ideological clarity, research capability, and collaborative leadership among emerging scholars and university students.",
-  eventDate: "2026",
+  eventDate: "2027",
   location: "Dhaka, Bangladesh",
   paymentMethod: "bKash / Nagad / Rocket",
   paymentInstructions:
@@ -168,10 +168,25 @@ function StandaloneBookingLandingPage() {
   const [email, setEmail] = useState("");
   const [institution, setInstitution] = useState("");
   const [previousInstitution, setPreviousInstitution] = useState("");
+  const [divisionEn, setDivisionEn] = useState("");
   const [districtEn, setDistrictEn] = useState("");
   const [thanaEn, setThanaEn] = useState("");
   const [villageArea, setVillageArea] = useState("");
   const [categoryIdx, setCategoryIdx] = useState(0);
+
+  const divisionOptions = useMemo(() => {
+    const seen = new Map<string, { en: string; bn: string }>();
+    for (const d of bdLocationsData) {
+      if (!seen.has(d.divisionEn)) {
+        seen.set(d.divisionEn, { en: d.divisionEn, bn: d.divisionBn });
+      }
+    }
+    return Array.from(seen.values()).map((div) => ({
+      value: div.en,
+      label: isEn ? div.en : div.bn,
+      searchText: `${div.en} ${div.bn}`,
+    }));
+  }, [isEn]);
 
   const selectedDistrict = useMemo(
     () => bdLocationsData.find((d) => d.en === districtEn) ?? null,
@@ -180,12 +195,14 @@ function StandaloneBookingLandingPage() {
 
   const districtOptions = useMemo(
     () =>
-      bdLocationsData.map((d) => ({
-        value: d.en,
-        label: isEn ? d.en : d.bn,
-        searchText: `${d.en} ${d.bn}`,
-      })),
-    [isEn]
+      bdLocationsData
+        .filter((d) => !divisionEn || d.divisionEn === divisionEn)
+        .map((d) => ({
+          value: d.en,
+          label: isEn ? d.en : d.bn,
+          searchText: `${d.en} ${d.bn}`,
+        })),
+    [divisionEn, isEn]
   );
 
   const thanaOptions = useMemo(
@@ -223,9 +240,13 @@ function StandaloneBookingLandingPage() {
     fullName.trim().length >= 2 &&
     (!form.showFatherName || fatherName.trim().length > 0) &&
     (!form.showAddress ||
-      (Boolean(districtEn) && Boolean(thanaEn) && villageArea.trim().length > 0)) &&
+      (Boolean(divisionEn) &&
+        Boolean(districtEn) &&
+        Boolean(thanaEn) &&
+        villageArea.trim().length > 0)) &&
     phone.trim().length >= 6 &&
     (!form.showInstitution || institution.trim().length > 0) &&
+    (!form.showPhoto || Boolean(photoDataUrl)) &&
     (form.feeAmount === 0 ||
       !form.requirePaymentProof ||
       Boolean(senderNumber.trim() || transactionId.trim()));
@@ -282,6 +303,8 @@ function StandaloneBookingLandingPage() {
       focusId = "fullName";
     } else if (form.showFatherName && !fatherName.trim()) {
       focusId = "fatherName";
+    } else if (form.showAddress && !divisionEn) {
+      focusId = "address-division";
     } else if (form.showAddress && !districtEn) {
       focusId = "address-district";
     } else if (form.showAddress && !thanaEn) {
@@ -292,15 +315,21 @@ function StandaloneBookingLandingPage() {
       focusId = "phone";
     } else if (form.showInstitution && !institution.trim()) {
       focusId = "institution";
+    } else if (form.showPhoto && !photoDataUrl) {
+      focusId = "selfie-capture-btn";
     } else if (form.feeAmount > 0 && form.requirePaymentProof && !senderNumber.trim() && !transactionId.trim()) {
       focusId = "senderNumber";
     }
 
     scrollToRegistrationForm(focusId);
     toast.info(
-      isEn
-        ? "Please fill in the registration form first."
-        : "অনুগ্রহ করে আগে নিবন্ধন ফর্মটি পূরণ করুন।"
+      form.showPhoto && !photoDataUrl && focusId === "selfie-capture-btn"
+        ? isEn
+          ? "Please take a live selfie photo to submit."
+          : "সাবমিট করার আগে অনুগ্রহ করে সরাসরি একটি সেলফি তুলুন।"
+        : isEn
+          ? "Please fill in the registration form first."
+          : "অনুগ্রহ করে আগে নিবন্ধন ফর্মটি পূরণ করুন।"
     );
   };
 
@@ -446,7 +475,7 @@ function StandaloneBookingLandingPage() {
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(true);
-      toast.success(isEn ? "Registration code copied!" : "রেজিস্ট্রেশন কোড কপি হয়েছে!");
+      toast.success(isEn ? "Serial number copied!" : "সিরিয়াল নম্বর কপি হয়েছে!");
       setTimeout(() => setCopiedCode(false), 2000);
     } catch {
       // ignore
@@ -459,6 +488,14 @@ function StandaloneBookingLandingPage() {
 
     let composedAddress = "";
     if (form.showAddress) {
+      if (!divisionEn) {
+        const msg = isEn
+          ? "Please select your division."
+          : "অনুগ্রহ করে আপনার বিভাগ নির্বাচন করুন।";
+        setErrorMsg(msg);
+        toast.error(msg);
+        return;
+      }
       if (!districtEn) {
         const msg = isEn
           ? "Please select your district."
@@ -485,9 +522,22 @@ function StandaloneBookingLandingPage() {
       }
       const distObj = bdLocationsData.find((d) => d.en === districtEn);
       const thanaObj = distObj?.thanas.find((t) => t.en === thanaEn);
+      const divLabel = distObj ? (isEn ? distObj.divisionEn : distObj.divisionBn) : divisionEn;
       const distLabel = distObj ? (isEn ? distObj.en : distObj.bn) : districtEn;
       const thanaLabel = thanaObj ? (isEn ? thanaObj.en : thanaObj.bn) : thanaEn;
-      composedAddress = [villageArea.trim(), thanaLabel, distLabel].filter(Boolean).join(", ");
+      composedAddress = [villageArea.trim(), thanaLabel, distLabel, divLabel]
+        .filter(Boolean)
+        .join(", ");
+    }
+
+    if (form.showPhoto && !photoDataUrl) {
+      const msg = isEn
+        ? "Please take a live selfie photo before submitting."
+        : "সাবমিট করার আগে অনুগ্রহ করে সরাসরি একটি সেলফি ছবি তুলুন।";
+      setErrorMsg(msg);
+      toast.error(msg);
+      document.getElementById("selfie-capture-btn")?.focus();
+      return;
     }
 
     setSubmitting(true);
@@ -558,6 +608,7 @@ function StandaloneBookingLandingPage() {
     setEmail("");
     setInstitution("");
     setPreviousInstitution("");
+    setDivisionEn("");
     setDistrictEn("");
     setThanaEn("");
     setVillageArea("");
@@ -590,8 +641,8 @@ function StandaloneBookingLandingPage() {
               <p className="text-[10px] text-slate-500 hidden sm:block leading-tight mt-0.5">
                 {isSeminar2026
                   ? isEn
-                    ? "Intellectual Seminar & Training Workshop 2026"
-                    : "বুদ্ধিবৃত্তিক সেমিনার ও প্রশিক্ষণ কর্মশালা ২০২৬"
+                    ? "Intellectual Seminar & Training Workshop 2027"
+                    : "বুদ্ধিবৃত্তিক সেমিনার ও প্রশিক্ষণ কর্মশালা ২০২৭"
                   : displayOrganizer || ""}
               </p>
             </div>
@@ -836,10 +887,10 @@ function StandaloneBookingLandingPage() {
             <div className="relative flex items-center justify-between px-4 sm:px-8 py-4 bg-gradient-to-b from-[#faf6f0] to-white border-b border-dashed border-stone-200">
               <div className="w-full text-center">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-slate-400">
-                  {isEn ? "Official Registration Code" : "অফিসিয়াল নিবন্ধন কোড"}
+                  {isEn ? "Entry Serial Number" : "এন্ট্রি সিরিয়াল নম্বর"}
                 </p>
                 <div className="mt-1.5 flex items-center justify-center gap-2">
-                  <span className="whitespace-nowrap font-mono text-lg sm:text-3xl font-black tracking-[0.12em] sm:tracking-[0.16em] text-[#5e1f10]">
+                  <span className="whitespace-nowrap font-mono text-2xl sm:text-4xl font-black tracking-[0.14em] text-[#5e1f10]">
                     {receipt.bookingCode}
                   </span>
                   <Button
@@ -848,7 +899,7 @@ function StandaloneBookingLandingPage() {
                     variant="outline"
                     className="h-8 w-8 rounded-lg border-stone-200 bg-white hover:bg-stone-50 print:hidden shrink-0"
                     onClick={() => handleCopyCode(receipt.bookingCode)}
-                    aria-label="Copy code"
+                    aria-label="Copy serial number"
                   >
                     {copiedCode ? (
                       <Check className="h-3.5 w-3.5 text-[#5e1f10]" />
@@ -860,11 +911,11 @@ function StandaloneBookingLandingPage() {
                 <p className="mt-1.5 text-[11px] sm:text-xs text-slate-500">
                   {receipt.feeAmount > 0
                     ? isEn
-                      ? "Present this pass at the seminar check-in desk. Payment verification is in progress."
-                      : "সেমিনারের দিন প্রবেশের সময় এই স্লিপটি দেখাবেন। পেমেন্ট যাচাইকরণ প্রক্রিয়াধীন।"
+                      ? "Present this serial number at the seminar check-in desk. Payment verification is in progress."
+                      : "সেমিনারের দিন গেটে এই সিরিয়াল নম্বরটি বলে এন্ট্রি চেকিং করবেন। পেমেন্ট যাচাইকরণ প্রক্রিয়াধীন।"
                     : isEn
-                      ? "Please save or print this digital pass and present it at the seminar check-in desk."
-                      : "অনুগ্রহ করে এই ডিজিটাল স্লিপটি সংরক্ষণ বা প্রিন্ট করে রাখুন এবং সেমিনারের দিন প্রবেশের সময় দেখান।"}
+                      ? "Please remember or save this serial number — mention it at the seminar entry gate for check-in."
+                      : "অনুগ্রহ করে এই সিরিয়াল নম্বরটি মনে রাখুন বা সেভ করে রাখুন — অনুষ্ঠানের দিন গেটে এই নম্বর বলে এন্ট্রি চেকিং করবেন।"}
                 </p>
               </div>
             </div>
@@ -1316,7 +1367,7 @@ function StandaloneBookingLandingPage() {
                     </div>
                   )}
 
-                  {/* Cascading Address: District -> Upazila/Thana -> Village/Area */}
+                  {/* Cascading Address: Division -> District -> Upazila/Thana -> Village/Area */}
                   {form.showAddress && (
                     <div className="space-y-3 rounded-xl sm:rounded-2xl border border-slate-200/75 bg-slate-50/50 p-3.5 sm:p-4">
                       <div className="flex items-center gap-1.5">
@@ -1328,6 +1379,33 @@ function StandaloneBookingLandingPage() {
                       </div>
 
                       <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5 min-w-0">
+                          <Label
+                            htmlFor="address-division"
+                            className="text-[11.5px] font-semibold text-slate-600"
+                          >
+                            {isEn ? "Division" : "বিভাগ"}{" "}
+                            <span className="text-rose-500">*</span>
+                          </Label>
+                          <SearchableSelect
+                            id="address-division"
+                            options={divisionOptions}
+                            value={divisionEn}
+                            onChange={(val) => {
+                              setDivisionEn(val);
+                              setDistrictEn("");
+                              setThanaEn("");
+                            }}
+                            placeholder={isEn ? "Select division" : "বিভাগ নির্বাচন করুন"}
+                            searchPlaceholder={
+                              isEn ? "Search division..." : "বিভাগ খুঁজুন (বাংলা / English)..."
+                            }
+                            emptyText={
+                              isEn ? "No division found" : "কোনো বিভাগ পাওয়া যায়নি"
+                            }
+                          />
+                        </div>
+
                         <div className="space-y-1.5 min-w-0">
                           <Label
                             htmlFor="address-district"
@@ -1344,7 +1422,16 @@ function StandaloneBookingLandingPage() {
                               setDistrictEn(val);
                               setThanaEn("");
                             }}
-                            placeholder={isEn ? "Select district" : "জেলা নির্বাচন করুন"}
+                            disabled={!divisionEn}
+                            placeholder={
+                              !divisionEn
+                                ? isEn
+                                  ? "Select division first"
+                                  : "আগে বিভাগ নির্বাচন করুন"
+                                : isEn
+                                  ? "Select district"
+                                  : "জেলা নির্বাচন করুন"
+                            }
                             searchPlaceholder={
                               isEn ? "Search district..." : "জেলা খুঁজুন (বাংলা / English)..."
                             }
@@ -1385,28 +1472,28 @@ function StandaloneBookingLandingPage() {
                             }
                           />
                         </div>
-                      </div>
 
-                      <div className="space-y-1.5">
-                        <Label
-                          htmlFor="address-village"
-                          className="text-[11.5px] font-semibold text-slate-600"
-                        >
-                          {isEn ? "Village / Area / Road" : "গ্রাম / মহল্লা / এলাকা"}{" "}
-                          <span className="text-rose-500">*</span>
-                        </Label>
-                        <Input
-                          id="address-village"
-                          required
-                          value={villageArea}
-                          onChange={(e) => setVillageArea(e.target.value)}
-                          placeholder={
-                            isEn
-                              ? "Enter village, ward, or area name"
-                              : "আপনার গ্রাম, ওয়ার্ড বা এলাকার নাম লিখুন"
-                          }
-                          className={inputCls}
-                        />
+                        <div className="space-y-1.5 min-w-0">
+                          <Label
+                            htmlFor="address-village"
+                            className="text-[11.5px] font-semibold text-slate-600"
+                          >
+                            {isEn ? "Village / Area / Road" : "গ্রাম / মহল্লা / এলাকা"}{" "}
+                            <span className="text-rose-500">*</span>
+                          </Label>
+                          <Input
+                            id="address-village"
+                            required
+                            value={villageArea}
+                            onChange={(e) => setVillageArea(e.target.value)}
+                            placeholder={
+                              isEn
+                                ? "Village, ward, or area"
+                                : "গ্রাম, ওয়ার্ড বা এলাকার নাম"
+                            }
+                            className={inputCls}
+                          />
+                        </div>
                       </div>
                     </div>
                   )}
@@ -1533,7 +1620,10 @@ function StandaloneBookingLandingPage() {
                           <div className="flex items-center min-h-[26px]">
                             <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                               <Camera className="h-3.5 w-3.5 text-[#5e1f10] shrink-0" />
-                              {isEn ? "Selfie Photo" : "সেলফি ছবি"}
+                              <span>
+                                {isEn ? "Selfie Photo" : "সেলফি ছবি"}{" "}
+                                <span className="text-rose-500">*</span>
+                              </span>
                             </Label>
                           </div>
 
@@ -1582,6 +1672,7 @@ function StandaloneBookingLandingPage() {
                             </div>
                           ) : (
                             <button
+                              id="selfie-capture-btn"
                               type="button"
                               onClick={openSelfieCamera}
                               className="mt-auto flex h-[74px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-stone-300 bg-stone-50/60 px-3 text-center text-xs font-medium text-slate-600 hover:border-[#5e1f10] hover:bg-[#5e1f10]/[0.03] hover:text-[#5e1f10] transition-colors"
@@ -1941,7 +2032,7 @@ function StandaloneBookingLandingPage() {
       <footer className="border-t border-stone-200/80 bg-white/90 py-4 sm:py-5 text-center text-xs text-slate-500 print:hidden">
         <div className="mx-auto max-w-6xl px-3.5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="font-medium text-slate-700">
-            {displayOrganizer || "ISWDRI"} &bull; {isEn ? "Seminar Registration 2026" : "সেমিনার নিবন্ধন ২০২৬"}
+            {displayOrganizer || "ISWDRI"} &bull; {isEn ? "Seminar Registration 2027" : "সেমিনার নিবন্ধন ২০২৭"}
           </p>
           {form.paymentNumber && (
             <p className="text-slate-500">

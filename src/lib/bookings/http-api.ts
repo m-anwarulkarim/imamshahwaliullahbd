@@ -2,8 +2,9 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../../../drizzle/schema";
 import { bookingForms, bookingSubmissions } from "../../../drizzle/schema/bookings";
-import { formatBookingCode, parseEligibility } from "./types";
+import { parseEligibility } from "./types";
 import { getBookingMediaById, persistBookingImage } from "./media";
+import { generateNextSerialCode } from "./public";
 import { dispatchPartnerWebhook } from "./sync";
 
 const CORS_HEADERS: Record<string, string> = {
@@ -247,7 +248,7 @@ export async function handlePublicFormsApiRequest(
     }
 
     const id = crypto.randomUUID();
-    const bookingCode = formatBookingCode();
+    const bookingCode = await generateNextSerialCode(db as never);
     const createdAt = new Date();
 
     const newRow = {

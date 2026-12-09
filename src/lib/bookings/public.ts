@@ -96,6 +96,23 @@ const submitBookingSchema = z.object({
   transactionId: z.string().trim().max(80).optional().default(""),
 });
 
+export async function generateNextSerialCode(
+  db: ReturnType<typeof getDb>,
+  offset = 0
+): Promise<string> {
+  const existing = await db
+    .select({ code: bookingSubmissions.bookingCode })
+    .from(bookingSubmissions);
+  let maxNum = 0;
+  for (const row of existing) {
+    if (/^\d+$/.test(row.code)) {
+      const n = Number.parseInt(row.code, 10);
+      if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    }
+  }
+  return String(maxNum + 1 + offset).padStart(3, "0");
+}
+
 export const submitBooking = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => submitBookingSchema.parse(data))
   .handler(async ({ data }) => {
@@ -135,6 +152,9 @@ export const submitBooking = createServerFn({ method: "POST" })
     if (form.showInstitution && !data.institution.trim()) {
       throw new Error("অধ্যয়নরত প্রতিষ্ঠানের নাম প্রদান করুন।");
     }
+    if (form.showPhoto && !data.photoDataUrl.trim()) {
+      throw new Error("নিবন্ধন সম্পন্ন করতে অনুগ্রহ করে সরাসরি একটি সেলফি ছবি তুলুন।");
+    }
     if (form.feeAmount > 0 && form.requirePaymentProof) {
       if (!data.senderNumber.trim() && !data.transactionId.trim()) {
         throw new Error(
@@ -146,14 +166,14 @@ export const submitBooking = createServerFn({ method: "POST" })
     const photoUrl = await persistBookingImage(db as never, data.photoDataUrl);
     const idCardUrl = await persistBookingImage(db as never, data.idCardDataUrl);
 
-    const bookingCode = formatBookingCode();
     const id = crypto.randomUUID();
     const createdAt = new Date();
+    let bookingCode = await generateNextSerialCode(db);
 
-    const newRow = {
+    const buildRow = (code: string) => ({
       id,
       formId: form.id,
-      bookingCode,
+      bookingCode: code,
       fullName: data.fullName.trim(),
       fatherName: data.fatherName.trim() || null,
       phone: data.phone.trim(),
@@ -181,9 +201,23 @@ export const submitBooking = createServerFn({ method: "POST" })
       status: "pending",
       adminNotes: null,
       createdAt,
-    };
+    });
 
-    await db.insert(bookingSubmissions).values(newRow);
+    let newRow = buildRow(bookingCode);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        await db.insert(bookingSubmissions).values(newRow);
+        break;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (attempt < 4 && /UNIQUE|constraint/i.test(msg)) {
+          bookingCode = await generateNextSerialCode(db, attempt + 1);
+          newRow = buildRow(bookingCode);
+          continue;
+        }
+        throw err;
+      }
+    }
 
     // Automatically forward sanitized participant data (NO payment info!) to partner webhook if configured
     if (form.webhookUrl?.trim()) {
