@@ -1441,7 +1441,7 @@ function StandaloneBookingLandingPage() {
                           />
                         </div>
 
-                        <div className="space-y-1.5 min-w-0">
+                        <div className="space-y-1.5 min-w-0 sm:col-span-2">
                           <Label
                             htmlFor="address-thana"
                             className="text-[11.5px] font-semibold text-slate-600"
@@ -1473,7 +1473,7 @@ function StandaloneBookingLandingPage() {
                           />
                         </div>
 
-                        <div className="space-y-1.5 min-w-0">
+                        <div className="space-y-1.5 min-w-0 sm:col-span-2">
                           <Label
                             htmlFor="address-village"
                             className="text-[11.5px] font-semibold text-slate-600"
@@ -1488,8 +1488,8 @@ function StandaloneBookingLandingPage() {
                             onChange={(e) => setVillageArea(e.target.value)}
                             placeholder={
                               isEn
-                                ? "Village, ward, or area"
-                                : "গ্রাম, ওয়ার্ড বা এলাকার নাম"
+                                ? "Enter village, ward, or area name"
+                                : "আপনার গ্রাম, ওয়ার্ড বা এলাকার নাম লিখুন"
                             }
                             className={inputCls}
                           />
