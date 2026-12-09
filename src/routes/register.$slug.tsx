@@ -174,6 +174,20 @@ function StandaloneBookingLandingPage() {
   const [villageArea, setVillageArea] = useState("");
   const [categoryIdx, setCategoryIdx] = useState(0);
 
+  const normalizeBdPhone = (raw: string) => {
+    const bnDigits = "০১২৩৪৫৬৭৮৯";
+    const ascii = raw
+      .replace(/[০-৯]/g, (d) => String(bnDigits.indexOf(d)))
+      .replace(/[\s\-()]/g, "");
+    if (ascii.startsWith("+880")) return `0${ascii.slice(4)}`;
+    if (ascii.startsWith("880")) return `0${ascii.slice(3)}`;
+    return ascii;
+  };
+
+  const isValidBdPhone = (raw: string) => /^01[3-9]\d{8}$/.test(normalizeBdPhone(raw));
+  const phoneNormalized = normalizeBdPhone(phone);
+  const phoneInvalid = phone.trim().length > 0 && !isValidBdPhone(phone);
+
   const divisionOptions = useMemo(() => {
     const seen = new Map<string, { en: string; bn: string }>();
     for (const d of bdLocationsData) {
@@ -244,7 +258,7 @@ function StandaloneBookingLandingPage() {
         Boolean(districtEn) &&
         Boolean(thanaEn) &&
         villageArea.trim().length > 0)) &&
-    phone.trim().length >= 6 &&
+    isValidBdPhone(phone) &&
     (!form.showInstitution || institution.trim().length > 0) &&
     (!form.showPhoto || Boolean(photoDataUrl)) &&
     (form.feeAmount === 0 ||
@@ -311,7 +325,7 @@ function StandaloneBookingLandingPage() {
       focusId = "address-thana";
     } else if (form.showAddress && !villageArea.trim()) {
       focusId = "address-village";
-    } else if (phone.trim().length < 6) {
+    } else if (!isValidBdPhone(phone)) {
       focusId = "phone";
     } else if (form.showInstitution && !institution.trim()) {
       focusId = "institution";
@@ -530,6 +544,16 @@ function StandaloneBookingLandingPage() {
         .join(", ");
     }
 
+    if (!isValidBdPhone(phone)) {
+      const msg = isEn
+        ? "Please enter a valid 11-digit Bangladesh mobile number (e.g. 017XXXXXXXX)."
+        : "অনুগ্রহ করে সঠিক ১১ ডিজিটের বাংলাদেশী মোবাইল নাম্বার দিন (যেমন: 017XXXXXXXX)।";
+      setErrorMsg(msg);
+      toast.error(msg);
+      document.getElementById("phone")?.focus();
+      return;
+    }
+
     if (form.showPhoto && !photoDataUrl) {
       const msg = isEn
         ? "Please take a live selfie photo before submitting."
@@ -551,7 +575,7 @@ function StandaloneBookingLandingPage() {
           formId: form.id,
           fullName,
           fatherName,
-          phone,
+          phone: phoneNormalized,
           email,
           institution,
           previousInstitution,
@@ -1441,7 +1465,7 @@ function StandaloneBookingLandingPage() {
                           />
                         </div>
 
-                        <div className="space-y-1.5 min-w-0 sm:col-span-2">
+                        <div className="space-y-1.5 min-w-0">
                           <Label
                             htmlFor="address-thana"
                             className="text-[11.5px] font-semibold text-slate-600"
@@ -1473,12 +1497,12 @@ function StandaloneBookingLandingPage() {
                           />
                         </div>
 
-                        <div className="space-y-1.5 min-w-0 sm:col-span-2">
+                        <div className="space-y-1.5 min-w-0">
                           <Label
                             htmlFor="address-village"
                             className="text-[11.5px] font-semibold text-slate-600"
                           >
-                            {isEn ? "Village / Area / Road" : "গ্রাম / মহল্লা / এলাকা"}{" "}
+                            {isEn ? "Village / Area" : "গ্রাম / এলাকা"}{" "}
                             <span className="text-rose-500">*</span>
                           </Label>
                           <Input
@@ -1487,9 +1511,7 @@ function StandaloneBookingLandingPage() {
                             value={villageArea}
                             onChange={(e) => setVillageArea(e.target.value)}
                             placeholder={
-                              isEn
-                                ? "Enter village, ward, or area name"
-                                : "আপনার গ্রাম, ওয়ার্ড বা এলাকার নাম লিখুন"
+                              isEn ? "Village or area name" : "গ্রাম বা এলাকার নাম"
                             }
                             className={inputCls}
                           />
@@ -1498,7 +1520,7 @@ function StandaloneBookingLandingPage() {
                     </div>
                   )}
 
-                  {/* Mobile Number */}
+                  {/* Mobile Number (Bangladesh Validation) */}
                   <div className="space-y-1.5">
                     <Label htmlFor="phone" className="text-xs font-semibold text-slate-700">
                       {isEn ? "Mobile Number" : "মোবাইল নাম্বার"}{" "}
@@ -1509,13 +1531,27 @@ function StandaloneBookingLandingPage() {
                       <Input
                         id="phone"
                         type="tel"
+                        inputMode="tel"
                         required
+                        maxLength={14}
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="01XXXXXXXXX"
-                        className={cn(inputCls, "pl-10 font-mono")}
+                        aria-invalid={phoneInvalid}
+                        className={cn(
+                          inputCls,
+                          "pl-10 font-mono",
+                          phoneInvalid && "border-rose-400 focus-visible:border-rose-500 focus-visible:ring-rose-500/15"
+                        )}
                       />
                     </div>
+                    {phoneInvalid && (
+                      <p className="text-[11px] font-medium text-rose-600">
+                        {isEn
+                          ? "Enter a valid 11-digit Bangladesh number starting with 013–019."
+                          : "013–019 দিয়ে শুরু হওয়া সঠিক ১১ ডিজিটের বাংলাদেশী নাম্বার দিন।"}
+                      </p>
+                    )}
                   </div>
 
                   {/* Current Institution & Previous Madrasa */}

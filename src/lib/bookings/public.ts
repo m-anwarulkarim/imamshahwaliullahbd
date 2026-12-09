@@ -76,11 +76,28 @@ export const getBookingFormBySlug = createServerFn({ method: "GET" })
     }
   });
 
+function normalizeBdPhoneServer(raw: string): string {
+  const bnDigits = "০১২৩৪৫৬৭৮৯";
+  const ascii = raw
+    .replace(/[০-৯]/g, (d) => String(bnDigits.indexOf(d)))
+    .replace(/[\s\-()]/g, "");
+  if (ascii.startsWith("+880")) return `0${ascii.slice(4)}`;
+  if (ascii.startsWith("880")) return `0${ascii.slice(3)}`;
+  return ascii;
+}
+
 const submitBookingSchema = z.object({
   formId: z.string().min(1),
   fullName: z.string().trim().min(2, "নাম কমপক্ষে ২ অক্ষরের হতে হবে").max(160),
   fatherName: z.string().trim().max(160).optional().default(""),
-  phone: z.string().trim().min(6, "সঠিক মোবাইল নাম্বার দিন").max(30),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => normalizeBdPhoneServer(v))
+    .refine(
+      (v) => /^01[3-9]\d{8}$/.test(v),
+      "সঠিক ১১ ডিজিটের বাংলাদেশী মোবাইল নাম্বার দিন (যেমন: 017XXXXXXXX)"
+    ),
   email: z.string().trim().max(160).optional().default(""),
   institution: z.string().trim().max(240).optional().default(""),
   previousInstitution: z.string().trim().max(240).optional().default(""),
