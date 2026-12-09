@@ -55,6 +55,7 @@ import { Route as PublicShortCoursesIndexRouteImport } from './routes/_public/sh
 import { Route as PublicShortCoursesSlugRouteImport } from './routes/_public/short-courses.$slug'
 import { Route as PublicShortCoursesEnrollRouteImport } from './routes/_public/short-courses.enroll'
 import { Route as PublicTrainingIndexRouteImport } from './routes/_public/training.index'
+import { Route as AdminAdminBookingsSubmissionIdRouteImport } from './routes/_admin/admin.bookings_.$submissionId'
 import { Route as PublicPublicationsBookIdIndexRouteImport } from './routes/_public/publications.$bookId.index'
 import { Route as PublicPublicationsBookIdOrderRouteImport } from './routes/_public/publications.$bookId.order'
 import { Route as PublicPublicationsBookIdThankYouRouteImport } from './routes/_public/publications.$bookId.thank-you'
@@ -293,6 +294,12 @@ const PublicTrainingIndexRoute = PublicTrainingIndexRouteImport.update({
   path: '/training/',
   getParentRoute: () => PublicRoute,
 } as any)
+const AdminAdminBookingsSubmissionIdRoute =
+  AdminAdminBookingsSubmissionIdRouteImport.update({
+    id: '/admin/bookings_/$submissionId',
+    path: '/admin/bookings/$submissionId',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const PublicPublicationsBookIdIndexRoute =
   PublicPublicationsBookIdIndexRouteImport.update({
     id: '/',
@@ -357,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/shah-waliullah-portal/': typeof PublicShahWaliullahPortalIndexRoute
   '/short-courses/': typeof PublicShortCoursesIndexRoute
   '/training/': typeof PublicTrainingIndexRoute
+  '/admin/bookings/$submissionId': typeof AdminAdminBookingsSubmissionIdRoute
   '/publications/$bookId/order': typeof PublicPublicationsBookIdOrderRoute
   '/publications/$bookId/thank-you': typeof PublicPublicationsBookIdThankYouRoute
   '/publications/$bookId/': typeof PublicPublicationsBookIdIndexRoute
@@ -405,6 +413,7 @@ export interface FileRoutesByTo {
   '/shah-waliullah-portal': typeof PublicShahWaliullahPortalIndexRoute
   '/short-courses': typeof PublicShortCoursesIndexRoute
   '/training': typeof PublicTrainingIndexRoute
+  '/admin/bookings/$submissionId': typeof AdminAdminBookingsSubmissionIdRoute
   '/publications/$bookId/order': typeof PublicPublicationsBookIdOrderRoute
   '/publications/$bookId/thank-you': typeof PublicPublicationsBookIdThankYouRoute
   '/publications/$bookId': typeof PublicPublicationsBookIdIndexRoute
@@ -457,6 +466,7 @@ export interface FileRoutesById {
   '/_public/shah-waliullah-portal/': typeof PublicShahWaliullahPortalIndexRoute
   '/_public/short-courses/': typeof PublicShortCoursesIndexRoute
   '/_public/training/': typeof PublicTrainingIndexRoute
+  '/_admin/admin/bookings_/$submissionId': typeof AdminAdminBookingsSubmissionIdRoute
   '/_public/publications/$bookId/order': typeof PublicPublicationsBookIdOrderRoute
   '/_public/publications/$bookId/thank-you': typeof PublicPublicationsBookIdThankYouRoute
   '/_public/publications/$bookId/': typeof PublicPublicationsBookIdIndexRoute
@@ -508,6 +518,7 @@ export interface FileRouteTypes {
     | '/shah-waliullah-portal/'
     | '/short-courses/'
     | '/training/'
+    | '/admin/bookings/$submissionId'
     | '/publications/$bookId/order'
     | '/publications/$bookId/thank-you'
     | '/publications/$bookId/'
@@ -556,6 +567,7 @@ export interface FileRouteTypes {
     | '/shah-waliullah-portal'
     | '/short-courses'
     | '/training'
+    | '/admin/bookings/$submissionId'
     | '/publications/$bookId/order'
     | '/publications/$bookId/thank-you'
     | '/publications/$bookId'
@@ -607,6 +619,7 @@ export interface FileRouteTypes {
     | '/_public/shah-waliullah-portal/'
     | '/_public/short-courses/'
     | '/_public/training/'
+    | '/_admin/admin/bookings_/$submissionId'
     | '/_public/publications/$bookId/order'
     | '/_public/publications/$bookId/thank-you'
     | '/_public/publications/$bookId/'
@@ -944,6 +957,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicTrainingIndexRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/_admin/admin/bookings_/$submissionId': {
+      id: '/_admin/admin/bookings_/$submissionId'
+      path: '/admin/bookings/$submissionId'
+      fullPath: '/admin/bookings/$submissionId'
+      preLoaderRoute: typeof AdminAdminBookingsSubmissionIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_public/publications/$bookId/': {
       id: '/_public/publications/$bookId/'
       path: '/'
@@ -985,6 +1005,7 @@ interface AdminRouteChildren {
   AdminAdminShortCoursesRoute: typeof AdminAdminShortCoursesRoute
   AdminAdminUsersRoute: typeof AdminAdminUsersRoute
   AdminAdminIndexRoute: typeof AdminAdminIndexRoute
+  AdminAdminBookingsSubmissionIdRoute: typeof AdminAdminBookingsSubmissionIdRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
@@ -1004,6 +1025,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAdminShortCoursesRoute: AdminAdminShortCoursesRoute,
   AdminAdminUsersRoute: AdminAdminUsersRoute,
   AdminAdminIndexRoute: AdminAdminIndexRoute,
+  AdminAdminBookingsSubmissionIdRoute: AdminAdminBookingsSubmissionIdRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)

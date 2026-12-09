@@ -12,6 +12,7 @@ import {
   type AdminBookingSubmissionRow,
 } from "./types";
 import { dispatchPartnerWebhook } from "./sync";
+import { generateNextSerialCode } from "./public";
 
 const formPayloadSchema = z.object({
   title: z.string().trim().min(2, "শিরোনাম আবশ্যক").max(260),
@@ -223,6 +224,7 @@ export const adminListBookingSubmissions = createServerFn({ method: "GET" })
         phone: bookingSubmissions.phone,
         email: bookingSubmissions.email,
         institution: bookingSubmissions.institution,
+        previousInstitution: bookingSubmissions.previousInstitution,
         address: bookingSubmissions.address,
         category: bookingSubmissions.category,
         photoUrl: bookingSubmissions.photoUrl,
@@ -304,6 +306,188 @@ export const adminResendBookingWebhook = createServerFn({ method: "POST" })
     }
 
     return dispatchPartnerWebhook(db as never, form, submission, { force: true });
+  });
+
+export const adminGetBookingSubmission = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .inputValidator((data: unknown) => z.object({ id: z.string().min(1) }).parse(data))
+  .handler(async ({ data, context }): Promise<AdminBookingSubmissionRow | null> => {
+    await verifyAdmin(context.userId);
+    const db = getDb();
+
+    const [row] = await db
+      .select({
+        id: bookingSubmissions.id,
+        formId: bookingSubmissions.formId,
+        bookingCode: bookingSubmissions.bookingCode,
+        fullName: bookingSubmissions.fullName,
+        fatherName: bookingSubmissions.fatherName,
+        phone: bookingSubmissions.phone,
+        email: bookingSubmissions.email,
+        institution: bookingSubmissions.institution,
+        previousInstitution: bookingSubmissions.previousInstitution,
+        address: bookingSubmissions.address,
+        category: bookingSubmissions.category,
+        photoUrl: bookingSubmissions.photoUrl,
+        idType: bookingSubmissions.idType,
+        idNumber: bookingSubmissions.idNumber,
+        idCardUrl: bookingSubmissions.idCardUrl,
+        notes: bookingSubmissions.notes,
+        feeAmount: bookingSubmissions.feeAmount,
+        paymentMethod: bookingSubmissions.paymentMethod,
+        senderNumber: bookingSubmissions.senderNumber,
+        transactionId: bookingSubmissions.transactionId,
+        source: bookingSubmissions.source,
+        externalId: bookingSubmissions.externalId,
+        webhookStatus: bookingSubmissions.webhookStatus,
+        webhookError: bookingSubmissions.webhookError,
+        status: bookingSubmissions.status,
+        adminNotes: bookingSubmissions.adminNotes,
+        createdAt: bookingSubmissions.createdAt,
+        formTitle: bookingForms.title,
+        formSlug: bookingForms.slug,
+      })
+      .from(bookingSubmissions)
+      .leftJoin(bookingForms, eq(bookingSubmissions.formId, bookingForms.id))
+      .where(eq(bookingSubmissions.id, data.id))
+      .limit(1);
+
+    if (!row) return null;
+    return {
+      ...row,
+      formTitle: row.formTitle ?? "Unknown Form",
+      formSlug: row.formSlug ?? "",
+    };
+  });
+
+const importRowSchema = z.object({
+  bookingCode: z.string().trim().max(40).optional().default(""),
+  fullName: z.string().trim().min(1).max(160),
+  fatherName: z.string().trim().max(160).optional().default(""),
+  phone: z.string().trim().min(4).max(30),
+  email: z.string().trim().max(160).optional().default(""),
+  institution: z.string().trim().max(240).optional().default(""),
+  previousInstitution: z.string().trim().max(240).optional().default(""),
+  address: z.string().trim().max(300).optional().default(""),
+  category: z.string().trim().max(240).optional().default(""),
+  idType: z.string().trim().max(40).optional().default(""),
+  idNumber: z.string().trim().max(120).optional().default(""),
+  photoUrl: z.string().trim().max(600).optional().default(""),
+  idCardUrl: z.string().trim().max(600).optional().default(""),
+  notes: z.string().trim().max(500).optional().default(""),
+  feeAmount: z.coerce.number().min(0).optional().default(0),
+  senderNumber: z.string().trim().max(30).optional().default(""),
+  transactionId: z.string().trim().max(80).optional().default(""),
+  source: z.string().trim().max(40).optional().default("import"),
+  status: z.enum(["pending", "confirmed", "cancelled"]).optional().default("pending"),
+  adminNotes: z.string().trim().max(1000).optional().default(""),
+});
+
+export const adminImportBookingSubmissions = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        formId: z.string().min(1),
+        rows: z.array(importRowSchema).min(1).max(500),
+      })
+      .parse(data)
+  )
+  .handler(async ({ data, context }) => {
+    await verifyAdmin(context.userId);
+    const db = getDb();
+
+    const [form] = await db
+      .select()
+      .from(bookingForms)
+      .where(eq(bookingForms.id, data.formId))
+      .limit(1);
+    if (!form) throw new Error("ফর্মটি খুঁজে পাওয়া যায়নি।");
+
+    const existingRows = await db
+      .select({ code: bookingSubmissions.bookingCode })
+      .from(bookingSubmissions);
+    const usedCodes = new Set(existingRows.map((r) => r.code));
+
+    let maxNum = 0;
+    for (const c of usedCodes) {
+      if (/^\d+$/.test(c)) {
+        const n = Number.parseInt(c, 10);
+        if (Number.isFinite(n) && n > maxNum) maxNum = n;
+      }
+    }
+
+    let imported = 0;
+    let skipped = 0;
+
+    for (const r of data.rows) {
+      try {
+        let code = r.bookingCode.trim();
+        if (!code || usedCodes.has(code)) {
+          maxNum += 1;
+          code = String(maxNum).padStart(3, "0");
+          while (usedCodes.has(code)) {
+            maxNum += 1;
+            code = String(maxNum).padStart(3, "0");
+          }
+        }
+        usedCodes.add(code);
+
+        const rawId = r.idType.toLowerCase();
+        const normalizedIdType =
+          rawId.includes("nid") || rawId.includes("ভোটার")
+            ? "nid"
+            : rawId.includes("student") || rawId.includes("স্টুডেন্ট")
+              ? "student_id"
+              : null;
+
+        const rawSrc = r.source.toLowerCase();
+        const normalizedSrc =
+          rawSrc.includes("partner") || rawSrc.includes("পার্টনার")
+            ? "partner"
+            : rawSrc.includes("sub") || rawSrc.includes("সাবডোমেন")
+              ? "subdomain"
+              : "website";
+
+        await db.insert(bookingSubmissions).values({
+          id: crypto.randomUUID(),
+          formId: form.id,
+          bookingCode: code,
+          fullName: r.fullName,
+          fatherName: r.fatherName || null,
+          phone: r.phone,
+          email: r.email || null,
+          institution: r.institution || null,
+          previousInstitution: r.previousInstitution || null,
+          address: r.address || null,
+          category: r.category || null,
+          photoUrl: r.photoUrl || null,
+          idType: normalizedIdType,
+          idNumber: r.idNumber || null,
+          idCardUrl: r.idCardUrl || null,
+          notes: r.notes || null,
+          feeAmount: r.feeAmount || 0,
+          paymentMethod: r.feeAmount > 0 ? "bKash / Nagad / Rocket" : "Free",
+          senderNumber: r.senderNumber || null,
+          transactionId: r.transactionId || null,
+          source: normalizedSrc,
+          externalId: null,
+          webhookStatus: "not_configured",
+          webhookError: null,
+          status: r.status,
+          adminNotes: r.adminNotes || null,
+          createdAt: new Date(),
+        });
+        imported += 1;
+      } catch {
+        skipped += 1;
+      }
+    }
+
+    // Keep reference to generateNextSerialCode to avoid unused import warning
+    void generateNextSerialCode;
+
+    return { imported, skipped };
   });
 
 export const adminDeleteBookingSubmission = createServerFn({ method: "POST" })

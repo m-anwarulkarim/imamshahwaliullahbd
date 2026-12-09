@@ -128,8 +128,8 @@ function StandaloneBookingLandingPage() {
   const form = Route.useLoaderData();
   const submitFn = useServerFn(submitBooking);
 
-  // Default to English as requested; visitors can switch to Bengali anytime
-  const [lang, setLang] = useState<Lang>("en");
+  // Default to Bengali as requested; visitors can switch to English anytime
+  const [lang, setLang] = useState<Lang>("bn");
   const isEn = lang === "en";
   const isSeminar2026 = form.slug === "intellectual-seminar-2026";
 
