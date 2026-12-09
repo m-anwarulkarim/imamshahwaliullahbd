@@ -60,7 +60,7 @@ export const Route = createFileRoute("/register/$slug")({
         ? "Day-Long Intellectual Seminar & Training Workshop 2026 — Registration"
         : `${loaderData.title} — Registration`,
       description: isSeminar2026
-        ? "Online registration for the Day-Long Intellectual Seminar & Training Workshop 2026, jointly organized by Payam-e-Insaniyat Bangladesh and Jamiatul Musliheen."
+        ? "Online registration for the Day-Long Intellectual Seminar & Training Workshop 2026, jointly organized by Payam-e-Insaniyat Bangladesh and Bangladesh Jamiatul Musliheen."
         : loaderData.theme || loaderData.description || `${loaderData.title} online registration.`,
       path: `/register/${params.slug}`,
       ogType: "article",
@@ -108,7 +108,7 @@ const SEMINAR_2026_EN = {
   title: "Day-Long Intellectual Seminar & Training Workshop 2026",
   theme:
     "Building a unified stream of scattered Islamic efforts and the role of madrasa-background general students in addressing intellectual apostasy (Fikri Irtidad) and contemporary ideological challenges",
-  organizer: "Payam-e-Insaniyat Bangladesh & Jamiatul Musliheen",
+  organizer: "Payam-e-Insaniyat Bangladesh & Bangladesh Jamiatul Musliheen",
   description:
     "A specialized day-long intellectual seminar and practical training workshop designed to build ideological clarity, research capability, and collaborative leadership among emerging scholars and university students.",
   eventDate: "2026",
@@ -1936,15 +1936,15 @@ function StandaloneBookingLandingPage() {
       )}
 
       {/* Minimal Standalone Landing Footer */}
-      <footer className="border-t border-slate-200/80 bg-white/80 py-4 sm:py-5 text-center text-xs text-slate-500 print:hidden">
+      <footer className="border-t border-stone-200/80 bg-white/90 py-4 sm:py-5 text-center text-xs text-slate-500 print:hidden">
         <div className="mx-auto max-w-6xl px-3.5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="font-medium text-slate-600">
+          <p className="font-medium text-slate-700">
             {displayOrganizer || "ISWDRI"} &bull; {isEn ? "Seminar Registration 2026" : "সেমিনার নিবন্ধন ২০২৬"}
           </p>
           {form.paymentNumber && (
             <p className="text-slate-500">
               {isEn ? "Helpline: " : "হেল্পলাইন: "}
-              <span className="font-mono font-semibold text-slate-700">{form.paymentNumber}</span>
+              <span className="font-mono font-semibold text-slate-800">{form.paymentNumber}</span>
             </p>
           )}
         </div>
