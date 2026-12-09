@@ -577,10 +577,12 @@ function StandaloneBookingLandingPage() {
       {/* Standalone Minimal Top Header (Crisp Frosted White) */}
       <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/95 backdrop-blur-md text-slate-900 print:hidden">
         <div className="mx-auto max-w-6xl px-3 sm:px-6 min-h-14 py-2 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#5e1f10] to-[#3f1308] text-[#ffd84d] flex items-center justify-center font-extrabold text-xs shadow-xs shrink-0">
-              <FileCheck2 className="h-4 w-4" />
-            </div>
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <img
+              src="/images/seminar-logo.jpg"
+              alt={isEn ? "Seminar Registration Logo" : "সেমিনার নিবন্ধন লোগো"}
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover ring-1 ring-stone-200/90 shadow-xs shrink-0 bg-white"
+            />
             <div className="min-w-0">
               <p className="text-[11.5px] sm:text-sm font-bold leading-tight tracking-tight text-slate-900">
                 {isEn ? "Official Online Registration Portal" : "অফিসিয়াল অনলাইন নিবন্ধন পোর্টাল"}
