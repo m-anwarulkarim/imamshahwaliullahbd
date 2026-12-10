@@ -219,6 +219,7 @@ export const adminListBookingSubmissions = createServerFn({ method: "GET" })
         id: bookingSubmissions.id,
         formId: bookingSubmissions.formId,
         bookingCode: bookingSubmissions.bookingCode,
+        confirmedSerial: bookingSubmissions.confirmedSerial,
         fullName: bookingSubmissions.fullName,
         fatherName: bookingSubmissions.fatherName,
         phone: bookingSubmissions.phone,
@@ -271,14 +272,48 @@ export const adminUpdateBookingSubmission = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await verifyAdmin(context.userId);
     const db = getDb();
+
+    const [current] = await db
+      .select({
+        id: bookingSubmissions.id,
+        formId: bookingSubmissions.formId,
+        confirmedSerial: bookingSubmissions.confirmedSerial,
+      })
+      .from(bookingSubmissions)
+      .where(eq(bookingSubmissions.id, data.id))
+      .limit(1);
+
+    if (!current) throw new Error("নিবন্ধন খুঁজে পাওয়া যায়নি।");
+
+    let nextConfirmedSerial = current.confirmedSerial ?? null;
+
+    // Assign a sequential 4-digit Entry ID (0001, 0002, ...) when confirmed for the first time
+    if (data.status === "confirmed" && !nextConfirmedSerial) {
+      const existingConfirmed = await db
+        .select({ serial: bookingSubmissions.confirmedSerial })
+        .from(bookingSubmissions)
+        .where(eq(bookingSubmissions.formId, current.formId));
+
+      let maxNum = 0;
+      for (const r of existingConfirmed) {
+        if (r.serial && /^\d+$/.test(r.serial)) {
+          const n = Number.parseInt(r.serial, 10);
+          if (Number.isFinite(n) && n > maxNum) maxNum = n;
+        }
+      }
+      nextConfirmedSerial = String(maxNum + 1).padStart(4, "0");
+    }
+
     await db
       .update(bookingSubmissions)
       .set({
         status: data.status,
+        confirmedSerial: nextConfirmedSerial,
         adminNotes: data.adminNotes ?? null,
       })
       .where(eq(bookingSubmissions.id, data.id));
-    return { success: true };
+
+    return { success: true, confirmedSerial: nextConfirmedSerial };
   });
 
 export const adminResendBookingWebhook = createServerFn({ method: "POST" })
@@ -320,6 +355,7 @@ export const adminGetBookingSubmission = createServerFn({ method: "GET" })
         id: bookingSubmissions.id,
         formId: bookingSubmissions.formId,
         bookingCode: bookingSubmissions.bookingCode,
+        confirmedSerial: bookingSubmissions.confirmedSerial,
         fullName: bookingSubmissions.fullName,
         fatherName: bookingSubmissions.fatherName,
         phone: bookingSubmissions.phone,

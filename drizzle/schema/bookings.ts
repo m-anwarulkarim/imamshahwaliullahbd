@@ -36,6 +36,7 @@ export const bookingSubmissions = sqliteTable("booking_submissions", {
     .notNull()
     .references(() => bookingForms.id, { onDelete: "cascade" }),
   bookingCode: text("booking_code").notNull().unique(),
+  confirmedSerial: text("confirmed_serial"),
   fullName: text("full_name").notNull(),
   fatherName: text("father_name"),
   phone: text("phone").notNull(),

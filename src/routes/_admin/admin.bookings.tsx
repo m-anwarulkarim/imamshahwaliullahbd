@@ -127,10 +127,14 @@ function AdminBookingsPage() {
   const updateMutation = useMutation({
     mutationFn: (payload: { id: string; status: BookingStatus; adminNotes?: string | null }) =>
       updateFn({ data: payload }),
-    onSuccess: () => {
+    onSuccess: (res, vars) => {
       qc.invalidateQueries({ queryKey: ["admin", "booking-submissions"] });
       qc.invalidateQueries({ queryKey: ["admin", "booking-forms"] });
-      toast.success("বুকিং স্ট্যাটাস আপডেট হয়েছে!");
+      if (vars.status === "confirmed" && res.confirmedSerial) {
+        toast.success(`নিবন্ধন কনফার্ম হয়েছে! এন্ট্রি আইডি: ${res.confirmedSerial}`);
+      } else {
+        toast.success("বুকিং স্ট্যাটাস আপডেট হয়েছে!");
+      }
     },
     onError: () => toast.error("আপডেট করা যায়নি"),
   });
@@ -173,7 +177,7 @@ function AdminBookingsPage() {
   const mobileFilteredRows = filteredRows.filter((r) => {
     const q = mobileSearch.trim().toLowerCase();
     if (!q) return true;
-    const hay = `${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.previousInstitution ?? ""} ${r.address ?? ""} ${r.formTitle} ${r.source ?? ""}`.toLowerCase();
+    const hay = `${r.confirmedSerial ?? ""} ${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.previousInstitution ?? ""} ${r.address ?? ""} ${r.formTitle} ${r.source ?? ""}`.toLowerCase();
     return hay.includes(q);
   });
 
@@ -434,9 +438,15 @@ function AdminBookingsPage() {
                       )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-mono text-xs font-extrabold text-[#5542F6]">
-                            #{r.bookingCode}
-                          </span>
+                          {r.confirmedSerial ? (
+                            <span className="inline-flex items-center rounded-md bg-emerald-600 px-2 py-0.5 font-mono text-xs font-extrabold text-white">
+                              ID: {r.confirmedSerial}
+                            </span>
+                          ) : (
+                            <span className="font-mono text-xs font-bold text-slate-400">
+                              #{r.bookingCode}
+                            </span>
+                          )}
                           <span
                             className={cn(
                               "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold",
@@ -552,22 +562,33 @@ function AdminBookingsPage() {
           error={submissionsQ.error}
           retry={() => submissionsQ.refetch()}
           searchText={(r) =>
-            `${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.previousInstitution ?? ""} ${r.address ?? ""} ${r.idNumber ?? ""} ${r.transactionId ?? ""} ${r.senderNumber ?? ""} ${r.formTitle} ${r.source ?? ""}`
+            `${r.confirmedSerial ?? ""} ${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.previousInstitution ?? ""} ${r.address ?? ""} ${r.idNumber ?? ""} ${r.transactionId ?? ""} ${r.senderNumber ?? ""} ${r.formTitle} ${r.source ?? ""}`
           }
           extra={filterBar}
           exportRow={(r) => mapBookingToExportRow(r) as unknown as Record<string, unknown>}
           columns={[
             {
-              label: "সিরিয়াল ও তারিখ",
+              label: "এন্ট্রি আইডি ও তারিখ",
               render: (r) => (
-                <div className="space-y-0.5">
-                  <Link
-                    to="/admin/bookings/$submissionId"
-                    params={{ submissionId: r.id }}
-                    className="font-mono text-sm font-extrabold text-[#5542F6] hover:underline"
-                  >
-                    #{r.bookingCode}
-                  </Link>
+                <div className="space-y-1">
+                  {r.confirmedSerial ? (
+                    <Link
+                      to="/admin/bookings/$submissionId"
+                      params={{ submissionId: r.id }}
+                      className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-0.5 font-mono text-xs font-extrabold text-white hover:bg-emerald-700"
+                    >
+                      ID: {r.confirmedSerial}
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/admin/bookings/$submissionId"
+                      params={{ submissionId: r.id }}
+                      className="inline-flex items-center rounded-md border border-dashed border-slate-300 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-500 hover:text-[#5542F6]"
+                      title="কনফার্ম করলে ৪ সংখ্যার আইডি তৈরি হবে"
+                    >
+                      অপেক্ষমাণ (#{r.bookingCode})
+                    </Link>
+                  )}
                   <p className="text-[11px] text-slate-400">
                     {r.createdAt
                       ? new Date(r.createdAt).toLocaleDateString("en-GB", {

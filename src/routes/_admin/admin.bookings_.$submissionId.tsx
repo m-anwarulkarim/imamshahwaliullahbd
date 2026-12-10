@@ -88,11 +88,15 @@ function AdminBookingDetailPage() {
   const updateMutation = useMutation({
     mutationFn: (payload: { id: string; status: BookingStatus; adminNotes?: string | null }) =>
       updateFn({ data: payload }),
-    onSuccess: () => {
+    onSuccess: (res, vars) => {
       qc.invalidateQueries({ queryKey: ["admin", "booking-submission", submissionId] });
       qc.invalidateQueries({ queryKey: ["admin", "booking-submissions"] });
       qc.invalidateQueries({ queryKey: ["admin", "booking-forms"] });
-      toast.success("নিবন্ধনের তথ্য আপডেট হয়েছে!");
+      if (vars.status === "confirmed" && res.confirmedSerial) {
+        toast.success(`নিবন্ধন কনফার্ম হয়েছে! এন্ট্রি আইডি: ${res.confirmedSerial}`);
+      } else {
+        toast.success("নিবন্ধনের তথ্য আপডেট হয়েছে!");
+      }
     },
     onError: () => toast.error("আপডেট করা যায়নি"),
   });
@@ -239,9 +243,15 @@ function AdminBookingDetailPage() {
 
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-lg bg-[#5542F6]/10 px-2.5 py-0.5 font-mono text-sm sm:text-base font-extrabold text-[#5542F6]">
-                  সিরিয়াল #{row.bookingCode}
-                </span>
+                {row.confirmedSerial ? (
+                  <span className="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-0.5 font-mono text-sm sm:text-base font-extrabold text-white shadow-2xs">
+                    এন্ট্রি আইডি: {row.confirmedSerial}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-0.5 font-mono text-xs sm:text-sm font-bold text-slate-600">
+                    আবেদন #{row.bookingCode} (আইডি তৈরি হয়নি)
+                  </span>
+                )}
                 <span
                   className={cn(
                     "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
@@ -259,6 +269,34 @@ function AdminBookingDetailPage() {
                 {row.fullName}
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 break-words">{row.formTitle}</p>
+              {row.confirmedSerial && (
+                <div className="pt-1 print:hidden">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 rounded-lg text-xs font-semibold border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                    onClick={() =>
+                      copyText(
+                        `সম্মানিত ${row.fullName}, "বুদ্ধিবৃত্তিক সেমিনার ও প্রশিক্ষণ কর্মশালা-২০২৭"-এ আপনার নিবন্ধন অনুমোদিত হয়েছে। আপনার এন্ট্রি সিরিয়াল আইডি: ${row.confirmedSerial}। ধন্যবাদ।`,
+                        "sms-text"
+                      )
+                    }
+                  >
+                    {copiedKey === "sms-text" ? (
+                      <>
+                        <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
+                        SMS টেক্সট কপি হয়েছে!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="mr-1.5 h-3.5 w-3.5" />
+                        SMS টেক্সট কপি করুন (ID: {row.confirmedSerial})
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 

@@ -1,7 +1,8 @@
 import type { AdminBookingSubmissionRow } from "./types";
 
 export interface ExportBookingRecord {
-  "সিরিয়াল নম্বর": string;
+  "এন্ট্রি আইডি (৪ সংখ্যার)": string;
+  "আবেদন কোড": string;
   "ফর্ম": string;
   "সোর্স": string;
   "নাম": string;
@@ -28,7 +29,8 @@ export interface ExportBookingRecord {
 
 export function mapBookingToExportRow(r: AdminBookingSubmissionRow): ExportBookingRecord {
   return {
-    "সিরিয়াল নম্বর": r.bookingCode,
+    "এন্ট্রি আইডি (৪ সংখ্যার)": r.confirmedSerial ?? "",
+    "আবেদন কোড": r.bookingCode,
     "ফর্ম": r.formTitle,
     "সোর্স":
       r.source === "partner"
