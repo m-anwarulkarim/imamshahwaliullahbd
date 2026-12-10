@@ -7,6 +7,8 @@ routes = [
   { pattern = "imamshahwaliullahbd.com", custom_domain = true },
   { pattern = "test.imamshahwaliullahbd.com", custom_domain = true },
   { pattern = "seminar.imamshahwaliullahbd.com", custom_domain = true },
+  { pattern = "payameinsaniyatbd.org", custom_domain = true },
+  { pattern = "www.payameinsaniyatbd.org", custom_domain = true },
 ]
 
 [assets]

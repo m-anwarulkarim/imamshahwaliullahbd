@@ -215,10 +215,23 @@ export default {
 
     const cfEnv = (env && typeof env === "object" ? env : getCfEnv()) as CfEnv;
 
-    // Dedicated seminar subdomain: automatically route root to the latest active registration form
+    // Dedicated seminar domains: automatically route to the latest active registration form
+    const hostname = url.hostname.toLowerCase();
+    const isSeminarSubdomain = hostname === "seminar.imamshahwaliullahbd.com";
+    const isPayamDomain =
+      hostname === "payameinsaniyatbd.org" || hostname === "www.payameinsaniyatbd.org";
+
+    const isPassthroughPath =
+      url.pathname.startsWith("/register/") ||
+      url.pathname.startsWith("/api/") ||
+      url.pathname.startsWith("/_server") ||
+      url.pathname.startsWith("/assets/") ||
+      url.pathname.startsWith("/images/") ||
+      /\.[a-zA-Z0-9]{1,8}$/.test(url.pathname);
+
     if (
-      url.hostname.toLowerCase() === "seminar.imamshahwaliullahbd.com" &&
-      (url.pathname === "/" || url.pathname === "")
+      (isSeminarSubdomain && (url.pathname === "/" || url.pathname === "")) ||
+      (isPayamDomain && !isPassthroughPath)
     ) {
       let targetSlug = "intellectual-seminar-2026";
       try {
@@ -233,7 +246,9 @@ export default {
       } catch (e) {
         console.warn("Seminar subdomain lookup fallback:", e);
       }
-      return Response.redirect(new URL(`/register/${targetSlug}`, url.origin).toString(), 302);
+      const targetOrigin =
+        hostname === "www.payameinsaniyatbd.org" ? "https://payameinsaniyatbd.org" : url.origin;
+      return Response.redirect(new URL(`/register/${targetSlug}`, targetOrigin).toString(), 302);
     }
 
     // Handle API routes directly — TanStack Start's createServerFileRoute
