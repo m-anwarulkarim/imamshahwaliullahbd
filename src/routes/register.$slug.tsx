@@ -786,12 +786,10 @@ function StandaloneBookingLandingPage() {
         </section>
       )}
 
-      {/* Clean Executive Light-Ivory Landing Hero */}
+      {/* Clean Executive Light-Ivory Landing Hero (hidden on Thank You page for clean focus) */}
+      {!receipt && (
       <section
-        className={cn(
-          "relative overflow-hidden border-b border-stone-200/80 bg-gradient-to-b from-[#f4eee5] via-[#f9f6f1] to-[#faf8f5] text-slate-900",
-          receipt && "print:hidden"
-        )}
+        className="relative overflow-hidden border-b border-stone-200/80 bg-gradient-to-b from-[#f4eee5] via-[#f9f6f1] to-[#faf8f5] text-slate-900"
       >
         <div
           className="pointer-events-none absolute inset-0 opacity-60"
@@ -864,6 +862,7 @@ function StandaloneBookingLandingPage() {
           )}
         </div>
       </section>
+      )}
 
       {/* Main Two-Column Content */}
       <main
@@ -873,88 +872,91 @@ function StandaloneBookingLandingPage() {
         )}
       >
         {receipt ? (
-          /* Premium Single-Page Digital Registration Pass */
-          <div className="mx-auto max-w-xl overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200/90 bg-white shadow-2xl shadow-stone-900/10 print:max-w-none print:rounded-2xl print:border-slate-300 print:shadow-none">
-            {/* Pass Top Royal Maroon Banner */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#451409] via-[#5e1f10] to-[#3f1308] px-4 py-5 sm:px-8 sm:py-7 text-white">
+          /* Premium Personalized Thank You Page */
+          <div
+            className="mx-auto max-w-xl overflow-hidden rounded-2xl sm:rounded-3xl border border-stone-200/90 bg-white shadow-2xl shadow-stone-900/10 print:max-w-none print:rounded-2xl print:border-slate-300 print:shadow-none"
+            style={{ animation: "iswdriFadeRise 0.55s ease-out both" }}
+          >
+            {/* Top Royal Maroon Celebration Header */}
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#451409] via-[#5e1f10] to-[#3f1308] px-5 py-6 sm:px-8 sm:py-8 text-center text-white">
               <div
-                className="pointer-events-none absolute inset-0 opacity-20"
+                className="pointer-events-none absolute inset-0 opacity-25"
                 style={{
                   backgroundImage:
-                    "radial-gradient(circle at 85% 15%, #ffd84d 0%, transparent 45%)",
+                    "radial-gradient(circle at 50% 0%, #ffd84d 0%, transparent 60%)",
                 }}
               />
-              <div className="relative flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ffd84d] px-2.5 sm:px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#451409]">
-                    <CheckCircle2 className="h-3 w-3 shrink-0" />
-                    {isEn ? "Registration Received" : "নিবন্ধন গৃহীত হয়েছে"}
-                  </span>
-                  <h2 className="mt-2 sm:mt-2.5 text-base sm:text-2xl font-extrabold leading-snug tracking-tight">
-                    {isEn ? "Thank You for Registering!" : "নিবন্ধনের জন্য জাযাকাল্লাহু খাইরান!"}
-                  </h2>
-                  <p className="mt-1 text-xs sm:text-sm text-amber-100/85 break-words">
-                    {receipt.formTitle}
-                  </p>
-                </div>
-                {receipt.photoUrl && (
-                  <img
-                    src={receipt.photoUrl}
-                    alt={receipt.fullName}
-                    className="h-12 w-12 sm:h-16 sm:w-16 rounded-xl sm:rounded-2xl object-cover border-2 border-[#ffd84d]/70 shadow-md shrink-0"
-                  />
+              <div className="relative flex flex-col items-center">
+                {receipt.photoUrl ? (
+                  <div className="relative mb-3">
+                    <img
+                      src={receipt.photoUrl}
+                      alt={receipt.fullName}
+                      className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover border-2 border-[#ffd84d] shadow-lg"
+                    />
+                    <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#ffd84d] text-[#451409] shadow-md ring-2 ring-[#451409]">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </span>
+                  </div>
+                ) : (
+                  <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#ffd84d]/15 border border-[#ffd84d]/50 text-[#ffd84d]">
+                    <CheckCircle2 className="h-7 w-7" />
+                  </div>
                 )}
+
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ffd84d] px-3 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#451409]">
+                  <Sparkles className="h-3 w-3 shrink-0" />
+                  {isEn ? "Form Submitted Successfully" : "ফরম সফলভাবে জমা হয়েছে"}
+                </span>
+
+                <h2 className="mt-2.5 text-lg sm:text-2xl font-extrabold leading-snug tracking-tight text-white">
+                  {isEn ? "Thank You for Registering!" : "জাযাকাল্লাহু খাইরান!"}
+                </h2>
               </div>
             </div>
 
-            {/* Ticket Divider with Notches */}
-            <div className="relative flex items-center justify-between px-4 sm:px-8 py-4 bg-gradient-to-b from-[#faf6f0] to-white border-b border-dashed border-stone-200">
-              <div className="w-full text-center">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-slate-400">
-                  {isEn ? "Entry Serial Number" : "এন্ট্রি সিরিয়াল নম্বর"}
-                </p>
-                <div className="mt-1.5 flex items-center justify-center gap-2">
-                  <span className="whitespace-nowrap font-mono text-2xl sm:text-4xl font-black tracking-[0.14em] text-[#5e1f10]">
-                    {receipt.bookingCode}
-                  </span>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="outline"
-                    className="h-8 w-8 rounded-lg border-stone-200 bg-white hover:bg-stone-50 print:hidden shrink-0"
-                    onClick={() => handleCopyCode(receipt.bookingCode)}
-                    aria-label="Copy serial number"
-                  >
-                    {copiedCode ? (
-                      <Check className="h-3.5 w-3.5 text-[#5e1f10]" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5 text-slate-600" />
-                    )}
-                  </Button>
-                </div>
-                <p className="mt-1.5 text-[11px] sm:text-xs text-slate-500">
-                  {receipt.feeAmount > 0
-                    ? isEn
-                      ? "Present this serial number at the seminar check-in desk. Payment verification is in progress."
-                      : "সেমিনারের দিন গেটে এই সিরিয়াল নম্বরটি বলে এন্ট্রি চেকিং করবেন। পেমেন্ট যাচাইকরণ প্রক্রিয়াধীন।"
-                    : isEn
-                      ? "Please remember or save this serial number — mention it at the seminar entry gate for check-in."
-                      : "অনুগ্রহ করে এই সিরিয়াল নম্বরটি মনে রাখুন বা সেভ করে রাখুন — অনুষ্ঠানের দিন গেটে এই নম্বর বলে এন্ট্রি চেকিং করবেন।"}
+            {/* Centerpiece Personalized Message Card */}
+            <div className="px-4 sm:px-7 pt-5 sm:pt-6">
+              <div className="relative overflow-hidden rounded-2xl border border-[#d4af37]/45 bg-gradient-to-br from-[#fdfaf4] via-[#faf4e8] to-white p-4 sm:p-6 text-center shadow-xs">
+                <div className="mx-auto mb-3 h-1 w-12 rounded-full bg-gradient-to-r from-[#5e1f10] via-[#d4af37] to-[#5e1f10]" />
+                <p className="text-[14.5px] sm:text-[16px] leading-[1.85] text-slate-800 font-medium break-words">
+                  {isEn ? (
+                    <>
+                      Respected <strong className="font-extrabold text-[#5e1f10]">{receipt.fullName}</strong>,
+                      your registration form for{" "}
+                      <strong className="font-bold text-slate-900">
+                        “{isSeminar2026 ? "Intellectual Seminar & Training Workshop-2027" : receipt.formTitle}”
+                      </strong>{" "}
+                      has been submitted. After verification and approval, your entry serial number will be sent via{" "}
+                      <strong className="font-bold text-[#5e1f10]">Call/SMS</strong>. Thank you.
+                    </>
+                  ) : (
+                    <>
+                      সম্মানিত{" "}
+                      <strong className="font-extrabold text-[#5e1f10]">{receipt.fullName}</strong>,{" "}
+                      <strong className="font-bold text-slate-900">
+                        “{isSeminar2026 ? "বুদ্ধিবৃত্তিক সেমিনার ও প্রশিক্ষণ কর্মশালা-২০২৭" : receipt.formTitle}”
+                      </strong>
+                      -এ আপনার ফরমটি জমা হয়েছে। তথ্য যাচাই শেষে অনুমোদিত হলে{" "}
+                      <strong className="font-bold text-[#5e1f10]">কল/SMS-এ এন্ট্রি সিরিয়াল</strong>{" "}
+                      জানানো হবে। ধন্যবাদ।
+                    </>
+                  )}
                 </p>
               </div>
             </div>
 
-            {/* Participant Details Grid */}
+            {/* Participant Details Summary Grid */}
             <div className="p-4 sm:p-7 space-y-4 sm:space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 text-sm">
-                <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                <div className="rounded-xl border border-stone-200/70 bg-stone-50/70 px-3.5 py-2.5">
                   <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
                     {isEn ? "Participant Name" : "আবেদনকারীর নাম"}
                   </p>
                   <p className="mt-0.5 font-bold text-slate-900 break-words">{receipt.fullName}</p>
                 </div>
 
-                <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                <div className="rounded-xl border border-stone-200/70 bg-stone-50/70 px-3.5 py-2.5">
                   <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
                     {isEn ? "Mobile Number" : "মোবাইল নাম্বার"}
                   </p>
@@ -962,7 +964,7 @@ function StandaloneBookingLandingPage() {
                 </div>
 
                 {receipt.institution && (
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 sm:col-span-2">
+                  <div className="rounded-xl border border-stone-200/70 bg-stone-50/70 px-3.5 py-2.5 sm:col-span-2">
                     <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
                       {isEn ? "Current Institution" : "বর্তমান প্রতিষ্ঠান"}
                     </p>
@@ -973,7 +975,7 @@ function StandaloneBookingLandingPage() {
                 )}
 
                 {receipt.previousInstitution && (
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 sm:col-span-2">
+                  <div className="rounded-xl border border-stone-200/70 bg-stone-50/70 px-3.5 py-2.5 sm:col-span-2">
                     <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
                       {isEn ? "Previous Madrasa" : "পূর্বের মাদরাসা"}
                     </p>
@@ -984,7 +986,7 @@ function StandaloneBookingLandingPage() {
                 )}
 
                 {receipt.address && (
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 sm:col-span-2">
+                  <div className="rounded-xl border border-stone-200/70 bg-stone-50/70 px-3.5 py-2.5 sm:col-span-2">
                     <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
                       {isEn ? "Address" : "ঠিকানা"}
                     </p>
@@ -994,46 +996,14 @@ function StandaloneBookingLandingPage() {
                   </div>
                 )}
 
-                {receipt.feeAmount > 0 && (
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
-                    <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
-                      {isEn ? "Registration Fee" : "নিবন্ধন ফি"}
-                    </p>
-                    <p className="mt-0.5 font-extrabold text-[#5e1f10]">
-                      {isEn ? `৳${receipt.feeAmount}` : `৳${receipt.feeAmount} টাকা`}
-                    </p>
-                  </div>
-                )}
-
-                <div
-                  className={cn(
-                    "rounded-xl border px-3.5 py-2.5",
-                    receipt.feeAmount > 0
-                      ? "border-amber-200/70 bg-amber-50/60"
-                      : "border-[#5e1f10]/15 bg-[#faf6f0] sm:col-span-2"
-                  )}
-                >
-                  <p
-                    className={cn(
-                      "text-[10.5px] font-semibold uppercase tracking-wider",
-                      receipt.feeAmount > 0 ? "text-amber-700/80" : "text-[#7a2815]"
-                    )}
-                  >
-                    {isEn ? "Registration Status" : "স্ট্যাটাস"}
+                <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 px-3.5 py-2.5 sm:col-span-2">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-amber-800/80">
+                    {isEn ? "Status" : "বর্তমান অবস্থা"}
                   </p>
-                  <p
-                    className={cn(
-                      "mt-0.5 font-bold",
-                      receipt.feeAmount > 0 ? "text-amber-700" : "text-[#5e1f10]"
-                    )}
-                  >
-                    {receipt.feeAmount > 0
-                      ? isEn
-                        ? "Pending Verification"
-                        : "যাচাইকরণ প্রক্রিয়াধীন"
-                      : isEn
-                        ? "Successfully Recorded"
-                        : "নিবন্ধন সফলভাবে গৃহীত হয়েছে"}
+                  <p className="mt-0.5 font-bold text-amber-900">
+                    {isEn
+                      ? "Under Verification — Entry serial will be sent via Call/SMS upon approval"
+                      : "তথ্য যাচাইকরণ প্রক্রিয়াধীন — অনুমোদিত হলে কল/SMS-এ এন্ট্রি সিরিয়াল জানানো হবে"}
                   </p>
                 </div>
               </div>
