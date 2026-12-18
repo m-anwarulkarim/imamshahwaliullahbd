@@ -5,8 +5,8 @@ export type Lang = "en" | "bn" | "ar";
 export type LocalizedText = { en: string; bn: string; ar: string };
 
 export const LANGUAGES: { code: Lang; label: string; nativeLabel: string; dir: "ltr" | "rtl" }[] = [
-  { code: "en", label: "English", nativeLabel: "English", dir: "ltr" },
   { code: "bn", label: "Bangla", nativeLabel: "বাংলা", dir: "ltr" },
+  { code: "en", label: "English", nativeLabel: "English", dir: "ltr" },
   { code: "ar", label: "Arabic", nativeLabel: "العربية", dir: "rtl" },
 ];
 
@@ -27,9 +27,9 @@ function isLang(value: unknown): value is Lang {
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  // Always start with "en" on both server and client to keep hydration stable,
+  // Always start with "bn" on both server and client to keep hydration stable,
   // then switch to the stored preference after mount.
-  const [lang, setLangState] = React.useState<Lang>("en");
+  const [lang, setLangState] = React.useState<Lang>("bn");
 
   React.useEffect(() => {
     try {
@@ -59,7 +59,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const t = React.useCallback(
-    (text: LocalizedText) => text[lang] || text.en,
+    (text: LocalizedText) => text[lang] || text.bn || text.en,
     [lang],
   );
 
@@ -73,10 +73,10 @@ export function useLanguage(): LanguageContextValue {
   if (!ctx) {
     // Safe fallback (e.g. admin area rendered outside the provider)
     return {
-      lang: "en",
+      lang: "bn",
       dir: "ltr",
       setLang: () => {},
-      t: (text) => text.en,
+      t: (text) => text.bn || text.en,
     };
   }
   return ctx;
