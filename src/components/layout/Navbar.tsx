@@ -214,7 +214,6 @@ export function Navbar() {
 
         {/* Mobile Navigation Trigger */}
         <div className="flex items-center gap-2 sm:gap-3 xl:hidden">
-          <LanguageSwitcher compact />
           <Link to="/donate" className="block">
             <Button variant="default" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-3 sm:px-4 text-[10px] sm:text-xs h-8 sm:h-9">
               {t({ en: "Donate", bn: "দান করুন", ar: "تبرع" })}
