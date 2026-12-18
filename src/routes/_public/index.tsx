@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Hero } from "@/components/home/Hero";
+import { MembershipCallout } from "@/components/home/MembershipCallout";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { ArrowRight } from "lucide-react";
 import { FeaturedBooks } from "@/components/home/FeaturedBooks";
@@ -87,6 +88,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Hero />
+      <MembershipCallout />
       <VisionStatement />
       <LeadershipMessages />
 
