@@ -229,51 +229,51 @@ export function MembershipCallout() {
         </div>
 
         {/* 4 Prominent Floating Membership Cards */}
-        <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-5 lg:grid-cols-4 lg:gap-6">
           {MEMBERSHIP_TIERS.map((tier) => {
             const Icon = tier.icon;
             return (
               <div
                 key={tier.id}
-                className={`group relative flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${tier.accentClasses}`}
+                className={`group relative flex flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-md transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl sm:rounded-3xl sm:p-6 ${tier.accentClasses}`}
               >
                 {tier.badge && (
-                  <div className="absolute -top-3.5 right-5 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#5e1f10] to-[#7c2d12] px-3.5 py-1 text-xs font-bold text-[#ffd84d] shadow-md">
-                    <Sparkles className="h-3.5 w-3.5" />
+                  <div className="absolute -top-3 right-2.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#5e1f10] to-[#7c2d12] px-2.5 py-0.5 text-[10px] font-bold text-[#ffd84d] shadow-md sm:-top-3.5 sm:right-5 sm:px-3.5 sm:py-1 sm:text-xs">
+                    <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                     <span>{t(tier.badge)}</span>
                   </div>
                 )}
 
                 <div>
                   {/* Icon + Title */}
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
                     <div
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tier.iconBgClasses}`}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl ${tier.iconBgClasses}`}
                     >
-                      <Icon className="h-6 w-6" />
+                      <Icon className="h-4 w-4 sm:h-6 sm:w-6" />
                     </div>
-                    <h3 className="text-xl font-extrabold text-stone-900">
+                    <h3 className="text-[15px] font-extrabold leading-snug text-stone-900 sm:text-xl">
                       {t(tier.title)}
                     </h3>
                   </div>
 
                   {/* Highlighted Amount Box */}
                   <div
-                    className={`mt-5 rounded-2xl px-4 py-3.5 ${
+                    className={`mt-3 rounded-xl px-2.5 py-2.5 sm:mt-5 sm:rounded-2xl sm:px-4 sm:py-3.5 ${
                       tier.featured
                         ? "bg-gradient-to-br from-[#5e1f10] to-[#3f140a] text-white"
                         : "border border-amber-900/10 bg-[#faf5ea] text-stone-900"
                     }`}
                   >
                     <div
-                      className={`text-2xl font-black tracking-tight sm:text-[1.65rem] ${
+                      className={`text-base font-black leading-tight tracking-tight sm:text-2xl lg:text-[1.65rem] ${
                         tier.featured ? "text-[#ffd84d]" : "text-[#143c2b]"
                       }`}
                     >
                       {t(tier.amount)}
                     </div>
                     <div
-                      className={`mt-0.5 text-xs font-semibold ${
+                      className={`mt-0.5 text-[11px] font-semibold leading-snug sm:text-xs ${
                         tier.featured ? "text-amber-100/90" : "text-stone-600"
                       }`}
                     >
@@ -282,29 +282,29 @@ export function MembershipCallout() {
                   </div>
 
                   {/* Description */}
-                  <p className="mt-4 text-sm leading-relaxed text-stone-600">
+                  <p className="mt-2.5 text-xs leading-relaxed text-stone-600 sm:mt-4 sm:text-sm">
                     {t(tier.description)}
                   </p>
                 </div>
 
                 {/* Card Action */}
-                <div className="mt-6 pt-2">
+                <div className="mt-4 pt-1 sm:mt-6 sm:pt-2">
                   <Link
                     to="/membership"
-                    className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
+                    className={`inline-flex w-full items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold transition-all sm:gap-2 sm:px-4 sm:py-3 sm:text-sm ${
                       tier.featured
                         ? "bg-[#143c2b] text-white shadow-md hover:bg-[#0f2e21]"
                         : "border border-[#143c2b]/20 bg-[#143c2b]/5 text-[#143c2b] hover:bg-[#143c2b] hover:text-white"
                     }`}
                   >
-                    <span>
+                    <span className="truncate">
                       {t({
-                        bn: "সদস্যপদ গ্রহণ করুন",
-                        en: "Apply for Membership",
+                        bn: "সদস্য হোন",
+                        en: "Apply Now",
                         ar: "قدّم للعضوية",
                       })}
                     </span>
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-1 sm:h-4 sm:w-4" />
                   </Link>
                 </div>
               </div>
