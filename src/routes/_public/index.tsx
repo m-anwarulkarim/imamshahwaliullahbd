@@ -32,9 +32,9 @@ export const Route = createFileRoute("/_public/")({
     return { books, events, magazines, courses };
   },
   head: () => {
-    const title = "Imam Shah Waliullah Dehlawi Research Institute | ইমাম শাহ ওয়ালিউল্লাহ";
+    const title = "Imam Shah Waliullah Research Institute | ইমাম শাহ ওয়ালিউল্লাহ";
     const description =
-      "Imam Shah Waliullah Dehlawi Research Institute, Dhaka — the official site dedicated to Imam Shah Waliullah: research, publications, মাসিক আল ফুরকান, courses and seminars. ইমাম শাহ ওয়ালিউল্লাহ দেহলভী রিসার্চ ইনস্টিটিউট।";
+      "Imam Shah Waliullah Research Institute, Dhaka — the official site dedicated to Imam Shah Waliullah: research, publications, মাসিক আল ফুরকান, courses and seminars. ইমাম শাহ ওয়ালিউল্লাহ রিসার্চ ইনস্টিটিউট।";
     const head = seo({
       title,
       description,
@@ -43,13 +43,13 @@ export const Route = createFileRoute("/_public/")({
       jsonLd: {
         "@context": "https://schema.org",
         "@type": "EducationalOrganization",
-        name: "Imam Shah Waliullah Dehlawi Research Institute",
+        name: "Imam Shah Waliullah Research Institute",
         alternateName: [
           "Imam Shah Waliullah",
           "Imam Shah Waliullah Research Institute",
           "Shah Waliullah Research Institute",
-          "ইমাম শাহ ওয়ালিউল্লাহ দেহলভী রিসার্চ ইনস্টিটিউট",
-          "معهد الإمام شاه ولي الله الدهلوي للدراسات والبحوث",
+          "ইমাম শাহ ওয়ালিউল্লাহ রিসার্চ ইনস্টিটিউট",
+          "معهد الإمام شاه ولي الله للدراسات والبحوث",
         ],
         description,
         foundingLocation: "Dhaka, Bangladesh",
@@ -72,7 +72,7 @@ export const Route = createFileRoute("/_public/")({
       children: JSON.stringify({
         "@context": "https://schema.org",
         "@type": "WebSite",
-        name: "Imam Shah Waliullah Dehlawi Research Institute",
+        name: "Imam Shah Waliullah Research Institute",
         url: SITE_URL,
         inLanguage: ["bn", "en", "ar"],
       }),

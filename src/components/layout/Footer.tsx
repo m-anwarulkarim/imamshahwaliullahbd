@@ -210,9 +210,9 @@ export function Footer() {
           <p className="text-white/40 text-[10px] sm:text-xs font-medium text-center md:text-left">
             © {currentYear}{" "}
             {t({
-              en: "Imam Shah Waliullah Dehlawi Research Institute. All intellectual property rights reserved.",
-              bn: "ইমাম শাহ ওয়ালিউল্লাহ দেহলভী রিসার্চ ইনস্টিটিউট। সর্বস্বত্ব সংরক্ষিত।",
-              ar: "معهد الإمام شاه ولي الله الدهلوي للدراسات والبحوث. جميع الحقوق محفوظة.",
+              en: "Imam Shah Waliullah Research Institute. All intellectual property rights reserved.",
+              bn: "ইমাম শাহ ওয়ালিউল্লাহ রিসার্চ ইনস্টিটিউট। সর্বস্বত্ব সংরক্ষিত।",
+              ar: "معهد الإمام شاه ولي الله للدراسات والبحوث. جميع الحقوق محفوظة.",
             })}
           </p>
           <div className="flex items-center gap-8">

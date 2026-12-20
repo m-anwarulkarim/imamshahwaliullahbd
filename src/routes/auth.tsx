@@ -13,7 +13,7 @@ import { Toaster } from "@/components/ui/sonner";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Member Sign In — Imam Shah Waliullah Dehlawi Research Institute" },
+      { title: "Member Sign In — Imam Shah Waliullah Research Institute" },
       { name: "description", content: "Sign in or create a member account to follow courses, publications and programs of the institute." },
       { property: "og:title", content: "Member Sign In — Research Institute" },
       { property: "og:description", content: "Sign in or create a member account at the institute." },

@@ -54,9 +54,8 @@ export function Hero() {
                 ar: "معهد الإمام شاه ولي الله",
               })}{" "}
               <span className="text-accent italic font-serif lowercase md:normal-case">
-                {t({ en: "Dehlawi", bn: "দেহলভী", ar: "الدهلوي" })}
-              </span>{" "}
-              {t({ en: "Research Institute", bn: "গবেষণা ইনস্টিটিউট", ar: "للدراسات والبحوث" })}
+                {t({ en: "Research Institute", bn: "গবেষণা ইনস্টিটিউট", ar: "للدراسات والبحوث" })}
+              </span>
             </h1>
 
             <p className="mx-auto mb-12 max-w-2xl text-lg text-white/90 leading-relaxed md:text-xl font-medium drop-shadow-md animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
