@@ -17,11 +17,11 @@ export function Hero() {
     },
     {
       label: t({ en: "Academic Fellows", bn: "একাডেমিক ফেলো", ar: "الزملاء الأكاديميون" }),
-      value: "15",
+      value: "50",
     },
     {
-      label: t({ en: "Global Partners", bn: "বৈশ্বিক অংশীদার", ar: "الشركاء الدوليون" }),
-      value: "12",
+      label: t({ en: "Departments", bn: "বিভাগ", ar: "الأقسام" }),
+      value: "10",
     },
   ];
 
