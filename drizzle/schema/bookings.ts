@@ -1,7 +1,9 @@
 import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
 
 export const bookingForms = sqliteTable("booking_forms", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
   slug: text("slug").notNull().unique(),
   title: text("title").notNull(),
   theme: text("theme"),
@@ -14,7 +16,9 @@ export const bookingForms = sqliteTable("booking_forms", {
   paymentMethod: text("payment_method").default("bKash"),
   paymentNumber: text("payment_number"),
   paymentInstructions: text("payment_instructions"),
-  requirePaymentProof: integer("require_payment_proof", { mode: "boolean" }).default(true).notNull(),
+  requirePaymentProof: integer("require_payment_proof", { mode: "boolean" })
+    .default(true)
+    .notNull(),
   showFatherName: integer("show_father_name", { mode: "boolean" }).default(true).notNull(),
   showInstitution: integer("show_institution", { mode: "boolean" }).default(true).notNull(),
   showEmail: integer("show_email", { mode: "boolean" }).default(false).notNull(),
@@ -26,12 +30,18 @@ export const bookingForms = sqliteTable("booking_forms", {
   inboundApiKey: text("inbound_api_key"),
   seatLimit: integer("seat_limit"),
   isActive: integer("is_active", { mode: "boolean" }).default(true).notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).$defaultFn(() => new Date()).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .$defaultFn(() => new Date())
+    .notNull(),
 });
 
 export const bookingSubmissions = sqliteTable("booking_submissions", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
   formId: text("form_id")
     .notNull()
     .references(() => bookingForms.id, { onDelete: "cascade" }),
@@ -60,14 +70,48 @@ export const bookingSubmissions = sqliteTable("booking_submissions", {
   webhookError: text("webhook_error"),
   status: text("status").default("pending").notNull(),
   adminNotes: text("admin_notes"),
-  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .$defaultFn(() => new Date())
+    .notNull(),
 });
 
 export const bookingMedia = sqliteTable("booking_media", {
-  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
   contentType: text("content_type").notNull(),
   dataBase64: text("data_base64").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" }).$defaultFn(() => new Date()).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+});
+
+export const bookingSmsSettings = sqliteTable("booking_sms_settings", {
+  id: integer("id").primaryKey(),
+  enabled: integer("enabled", { mode: "boolean" }).default(false).notNull(),
+  tokenCiphertext: text("token_ciphertext"),
+  onPending: integer("on_pending", { mode: "boolean" }).default(false).notNull(),
+  onConfirmed: integer("on_confirmed", { mode: "boolean" }).default(true).notNull(),
+  onCancelled: integer("on_cancelled", { mode: "boolean" }).default(false).notNull(),
+  pendingTemplate: text("pending_template").notNull(),
+  confirmedTemplate: text("confirmed_template").notNull(),
+  cancelledTemplate: text("cancelled_template").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .$defaultFn(() => new Date())
+    .notNull(),
+});
+
+export const bookingSmsLogs = sqliteTable("booking_sms_logs", {
+  id: text("id").primaryKey(),
+  bookingId: text("booking_id"),
+  phone: text("phone").notNull(),
+  message: text("message").notNull(),
+  event: text("event").notNull(),
+  status: text("status").notNull(),
+  providerResponse: text("provider_response"),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .$defaultFn(() => new Date())
+    .notNull(),
 });
 
 export type BookingForm = typeof bookingForms.$inferSelect;

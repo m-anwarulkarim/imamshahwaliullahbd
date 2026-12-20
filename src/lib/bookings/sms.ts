@@ -1,0 +1,202 @@
+import { eq, desc } from "drizzle-orm";
+import { getDb } from "../db/client";
+import { getCfEnv } from "../db/cf-env";
+import {
+  bookingSmsLogs,
+  bookingSmsSettings,
+  bookingSubmissions,
+} from "../../../drizzle/schema/bookings";
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+function envValue(name: string) {
+  const binding = getCfEnv() as Record<string, unknown>;
+  const env = (globalThis as Record<string, unknown>)["__CF_ENV__"] as
+    Record<string, unknown> | undefined;
+  const alt = (globalThis as Record<string, unknown>)["__env__"] as
+    Record<string, unknown> | undefined;
+  const proc = (globalThis as Record<string, unknown>)["process"] as
+    { env?: Record<string, unknown> } | undefined;
+  return String(binding[name] ?? env?.[name] ?? alt?.[name] ?? proc?.env?.[name] ?? "");
+}
+async function cryptoKey() {
+  const secret = envValue("BOOKING_SMS_ENCRYPTION_KEY");
+  if (secret.length < 32)
+    throw new Error("BOOKING_SMS_ENCRYPTION_KEY secret is not configured (minimum 32 characters).");
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
+  return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+async function encryptToken(token: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    await cryptoKey(),
+    encoder.encode(token),
+  );
+  return `${Array.from(iv)
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}.${btoa(String.fromCharCode(...new Uint8Array(data)))}`;
+}
+async function decryptToken(value: string) {
+  const [ivHex, body] = value.split(".");
+  if (!ivHex || !body) throw new Error("Stored PingoLine credential is invalid.");
+  const iv = new Uint8Array(ivHex.match(/.{2}/g)!.map((v) => Number.parseInt(v, 16)));
+  const raw = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+  return decoder.decode(
+    await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await cryptoKey(), raw),
+  );
+}
+export async function getSmsSettings() {
+  const [row] = await getDb()
+    .select()
+    .from(bookingSmsSettings)
+    .where(eq(bookingSmsSettings.id, 1))
+    .limit(1);
+  if (row) return row;
+  throw new Error("Booking SMS migration is not applied.");
+}
+export async function saveSmsSettings(input: {
+  enabled: boolean;
+  token?: string;
+  onPending: boolean;
+  onConfirmed: boolean;
+  onCancelled: boolean;
+  pendingTemplate: string;
+  confirmedTemplate: string;
+  cancelledTemplate: string;
+}) {
+  const db = getDb();
+  const old = await getSmsSettings();
+  const tokenCiphertext = input.token?.trim()
+    ? await encryptToken(input.token.trim())
+    : old.tokenCiphertext;
+  if (input.enabled && !tokenCiphertext)
+    throw new Error("SMS চালু করার আগে PingoLine API token দিন।");
+  await db
+    .update(bookingSmsSettings)
+    .set({
+      enabled: input.enabled,
+      onPending: input.onPending,
+      onConfirmed: input.onConfirmed,
+      onCancelled: input.onCancelled,
+      pendingTemplate: input.pendingTemplate,
+      confirmedTemplate: input.confirmedTemplate,
+      cancelledTemplate: input.cancelledTemplate,
+      tokenCiphertext,
+      updatedAt: new Date(),
+    })
+    .where(eq(bookingSmsSettings.id, 1));
+}
+async function callApi(path: string, body?: unknown) {
+  const settings = await getSmsSettings();
+  if (!settings.tokenCiphertext) throw new Error("PingoLine API token is not configured.");
+  const token = await decryptToken(settings.tokenCiphertext);
+  const response = await fetch(`https://pingoline.com/api/v1${path}`, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(12000),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`PingoLine HTTP ${response.status}: ${text.slice(0, 500)}`);
+  const payload = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  if (payload.status === "error" || payload.status === "failed" || payload.success === false) {
+    throw new Error(
+      `PingoLine rejected SMS: ${String(payload.message ?? "unknown error").slice(0, 500)}`,
+    );
+  }
+  return payload;
+}
+export async function checkSmsBalance(): Promise<{
+  status?: string;
+  balance?: number;
+  currency?: string;
+  rate?: number;
+  gateway_active?: boolean;
+}> {
+  return (await callApi("/sms/balance")) as {
+    status?: string;
+    balance?: number;
+    currency?: string;
+    rate?: number;
+    gateway_active?: boolean;
+  };
+}
+export async function sendBookingSms(
+  phone: string,
+  message: string,
+  event: string,
+  bookingId?: string,
+) {
+  const db = getDb();
+  const id = crypto.randomUUID();
+  try {
+    const result = await callApi("/sms/send", { phone, message });
+    await db
+      .insert(bookingSmsLogs)
+      .values({
+        id,
+        bookingId: bookingId ?? null,
+        phone,
+        message,
+        event,
+        status: "success",
+        providerResponse: JSON.stringify(result),
+        createdAt: new Date(),
+      });
+    return result;
+  } catch (error) {
+    await db
+      .insert(bookingSmsLogs)
+      .values({
+        id,
+        bookingId: bookingId ?? null,
+        phone,
+        message,
+        event,
+        status: "failed",
+        providerResponse: error instanceof Error ? error.message : "SMS failed",
+        createdAt: new Date(),
+      });
+    throw error;
+  }
+}
+export async function sendStatusSms(
+  bookingId: string,
+  status: "pending" | "confirmed" | "cancelled",
+) {
+  const settings = await getSmsSettings();
+  if (
+    !settings.enabled ||
+    !{
+      pending: settings.onPending,
+      confirmed: settings.onConfirmed,
+      cancelled: settings.onCancelled,
+    }[status]
+  )
+    return;
+  const [row] = await getDb()
+    .select({
+      name: bookingSubmissions.fullName,
+      phone: bookingSubmissions.phone,
+      code: bookingSubmissions.bookingCode,
+    })
+    .from(bookingSubmissions)
+    .where(eq(bookingSubmissions.id, bookingId))
+    .limit(1);
+  if (!row) return;
+  const template = {
+    pending: settings.pendingTemplate,
+    confirmed: settings.confirmedTemplate,
+    cancelled: settings.cancelledTemplate,
+  }[status];
+  const message = template.replaceAll("{name}", row.name).replaceAll("{booking_code}", row.code);
+  await sendBookingSms(row.phone, message, status, bookingId);
+}
+export async function listSmsLogs() {
+  return getDb().select().from(bookingSmsLogs).orderBy(desc(bookingSmsLogs.createdAt)).limit(100);
+}

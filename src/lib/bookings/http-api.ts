@@ -6,6 +6,7 @@ import { parseEligibility } from "./types";
 import { getBookingMediaById, persistBookingImage } from "./media";
 import { generateNextSerialCode } from "./public";
 import { dispatchPartnerWebhook } from "./sync";
+import { sendStatusSms } from "./sms";
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -35,17 +36,14 @@ function base64ToUint8Array(base64: string): Uint8Array {
 
 export async function handleBookingMediaRequest(
   request: Request,
-  d1: D1Database
+  d1: D1Database,
 ): Promise<Response> {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
   const url = new URL(request.url);
-  const id = url.pathname
-    .replace("/api/public/booking-media/", "")
-    .split("/")[0]
-    ?.split("?")[0];
+  const id = url.pathname.replace("/api/public/booking-media/", "").split("/")[0]?.split("?")[0];
   if (!id) return new Response("Not found", { status: 404 });
 
   const db = drizzle(d1, { schema });
@@ -65,7 +63,7 @@ export async function handleBookingMediaRequest(
 
 export async function handlePublicFormsApiRequest(
   request: Request,
-  d1: D1Database
+  d1: D1Database,
 ): Promise<Response> {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -82,11 +80,7 @@ export async function handlePublicFormsApiRequest(
   }
 
   const db = drizzle(d1, { schema });
-  const [form] = await db
-    .select()
-    .from(bookingForms)
-    .where(eq(bookingForms.slug, slug))
-    .limit(1);
+  const [form] = await db.select().from(bookingForms).where(eq(bookingForms.slug, slug)).limit(1);
 
   if (!form) {
     return jsonResponse({ error: "Form not found" }, 404);
@@ -98,10 +92,7 @@ export async function handlePublicFormsApiRequest(
       .select({ count: sql<number>`count(*)` })
       .from(bookingSubmissions)
       .where(
-        and(
-          eq(bookingSubmissions.formId, form.id),
-          ne(bookingSubmissions.status, "cancelled")
-        )
+        and(eq(bookingSubmissions.formId, form.id), ne(bookingSubmissions.status, "cancelled")),
       );
 
     return jsonResponse({
@@ -152,9 +143,7 @@ export async function handlePublicFormsApiRequest(
         ? (body["participant"] as Record<string, unknown>)
         : body;
 
-    const rawSource = String(
-      request.headers.get("x-source") ?? body["source"] ?? "subdomain"
-    )
+    const rawSource = String(request.headers.get("x-source") ?? body["source"] ?? "subdomain")
       .trim()
       .toLowerCase();
     const source =
@@ -167,7 +156,10 @@ export async function handlePublicFormsApiRequest(
     // Optional API Key verification when partner site sends data and form has an inboundApiKey configured
     const providedKey =
       request.headers.get("x-api-key")?.trim() ||
-      request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ||
+      request.headers
+        .get("authorization")
+        ?.replace(/^Bearer\s+/i, "")
+        .trim() ||
       "";
     if (source === "partner" && form.inboundApiKey?.trim()) {
       if (providedKey !== form.inboundApiKey.trim()) {
@@ -181,18 +173,19 @@ export async function handlePublicFormsApiRequest(
     const email = String(p["email"] ?? "").trim();
     const institution = String(p["institution"] ?? "").trim();
     const previousInstitution = String(
-      p["previousInstitution"] ?? p["previous_institution"] ?? p["previousMadrasa"] ?? ""
+      p["previousInstitution"] ?? p["previous_institution"] ?? p["previousMadrasa"] ?? "",
     ).trim();
     const division = String(p["division"] ?? "").trim();
     const district = String(p["district"] ?? "").trim();
     const upazila = String(p["upazila"] ?? p["thana"] ?? "").trim();
     const village = String(p["village"] ?? "").trim();
     const rawAddress = String(p["address"] ?? "").trim();
-    const address =
-      rawAddress || [village, upazila, district, division].filter(Boolean).join(", ");
+    const address = rawAddress || [village, upazila, district, division].filter(Boolean).join(", ");
     const category = String(p["category"] ?? "").trim();
     const notes = String(p["notes"] ?? body["notes"] ?? "").trim();
-    const rawIdType = String(p["idType"] ?? p["id_type"] ?? "").trim().toLowerCase();
+    const rawIdType = String(p["idType"] ?? p["id_type"] ?? "")
+      .trim()
+      .toLowerCase();
     const idType =
       rawIdType === "nid" || rawIdType === "voter_id"
         ? "nid"
@@ -201,8 +194,12 @@ export async function handlePublicFormsApiRequest(
           : "";
     const idNumber = String(p["idNumber"] ?? p["id_number"] ?? "").trim();
     const senderNumber = String(body["senderNumber"] ?? body["sender_number"] ?? "").trim();
-    const transactionId = String(body["transactionId"] ?? body["transaction_id"] ?? body["trxId"] ?? "").trim();
-    const externalId = String(body["externalId"] ?? body["external_id"] ?? body["bookingCode"] ?? "").trim();
+    const transactionId = String(
+      body["transactionId"] ?? body["transaction_id"] ?? body["trxId"] ?? "",
+    ).trim();
+    const externalId = String(
+      body["externalId"] ?? body["external_id"] ?? body["bookingCode"] ?? "",
+    ).trim();
 
     if (fullName.length < 2) {
       return jsonResponse({ error: "নাম কমপক্ষে ২ অক্ষরের হতে হবে।" }, 400);
@@ -217,10 +214,7 @@ export async function handlePublicFormsApiRequest(
         .select({ count: sql<number>`count(*)` })
         .from(bookingSubmissions)
         .where(
-          and(
-            eq(bookingSubmissions.formId, form.id),
-            ne(bookingSubmissions.status, "cancelled")
-          )
+          and(eq(bookingSubmissions.formId, form.id), ne(bookingSubmissions.status, "cancelled")),
         );
       if (Number(cnt?.count ?? 0) >= form.seatLimit) {
         return jsonResponse({ error: "দুঃখিত, নির্ধারিত আসন সংখ্যা পূর্ণ হয়ে গেছে।" }, 409);
@@ -232,7 +226,7 @@ export async function handlePublicFormsApiRequest(
       if (!senderNumber && !transactionId) {
         return jsonResponse(
           { error: "পেমেন্ট নিশ্চিত করতে বিকাশ সেন্ডার নাম্বার বা TrxID প্রদান করুন।" },
-          400
+          400,
         );
       }
     }
@@ -249,7 +243,7 @@ export async function handlePublicFormsApiRequest(
     } catch (imgErr) {
       return jsonResponse(
         { error: imgErr instanceof Error ? imgErr.message : "ইমেজ আপলোড ব্যর্থ হয়েছে।" },
-        400
+        400,
       );
     }
 
@@ -293,6 +287,11 @@ export async function handlePublicFormsApiRequest(
     };
 
     await db.insert(bookingSubmissions).values(newRow);
+    try {
+      await sendStatusSms(id, "pending");
+    } catch (error) {
+      console.error("Pending booking SMS failed", error);
+    }
 
     // Outbound sync to partner website (WITHOUT payment info!) if not already from partner
     let webhookStatus = newRow.webhookStatus;
@@ -310,7 +309,7 @@ export async function handlePublicFormsApiRequest(
         source,
         webhookStatus,
       },
-      201
+      201,
     );
   }
 

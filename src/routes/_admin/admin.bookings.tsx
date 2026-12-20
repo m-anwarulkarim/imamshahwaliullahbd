@@ -22,6 +22,7 @@ import {
   Upload,
   Download,
   Search,
+  MessageSquareText,
 } from "lucide-react";
 import { adminHead } from "@/lib/admin-ui";
 import { RecordList } from "@/components/admin/RecordList";
@@ -33,6 +34,11 @@ import {
   adminImportBookingSubmissions,
   type AdminBookingSubmissionRow,
   type BookingStatus,
+  adminGetBookingSmsSettings,
+  adminSaveBookingSmsSettings,
+  adminGetBookingSmsBalance,
+  adminListBookingSmsLogs,
+  adminSendBookingSms,
 } from "@/lib/bookings";
 import {
   downloadBookingsCsv,
@@ -45,6 +51,7 @@ import {
 } from "@/lib/bookings/export-import";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -98,12 +105,44 @@ function AdminBookingsPage() {
   const updateFn = useServerFn(adminUpdateBookingSubmission);
   const deleteFn = useServerFn(adminDeleteBookingSubmission);
   const importFn = useServerFn(adminImportBookingSubmissions);
+  const smsSettingsFn = useServerFn(adminGetBookingSmsSettings);
+  const saveSmsFn = useServerFn(adminSaveBookingSmsSettings);
+  const smsBalanceFn = useServerFn(adminGetBookingSmsBalance);
+  const smsLogsFn = useServerFn(adminListBookingSmsLogs);
+  const sendSmsFn = useServerFn(adminSendBookingSms);
 
   const [selectedFormId, setSelectedFormId] = useState<string>(initialFormId ?? "all");
   const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>("all");
-  const [sourceFilter, setSourceFilter] = useState<"all" | "website" | "partner" | "subdomain">("all");
+  const [sourceFilter, setSourceFilter] = useState<"all" | "website" | "partner" | "subdomain">(
+    "all",
+  );
   const [mobileSearch, setMobileSearch] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [smsOpen, setSmsOpen] = useState(false);
+  const [smsConfig, setSmsConfig] = useState({
+    enabled: false,
+    hasToken: false,
+    token: "",
+    onPending: false,
+    onConfirmed: true,
+    onCancelled: false,
+    pendingTemplate: "আপনার বুকিং {booking_code} গ্রহণ করা হয়েছে। এটি পেন্ডিং আছে।",
+    confirmedTemplate: "অভিনন্দন {name}, আপনার বুকিং {booking_code} কনফার্ম হয়েছে।",
+    cancelledTemplate: "দুঃখিত {name}, আপনার বুকিং {booking_code} বাতিল করা হয়েছে।",
+  });
+  const [manualPhone, setManualPhone] = useState("");
+  const [manualBookingId, setManualBookingId] = useState("");
+  const [manualMessage, setManualMessage] = useState("");
+  const [smsInfo, setSmsInfo] = useState("");
+  const [smsLogs, setSmsLogs] = useState<
+    Array<{
+      phone: string;
+      event: string;
+      status: string;
+      providerResponse: string | null;
+      createdAt: Date | number;
+    }>
+  >([]);
 
   // Import Dialog state
   const [importOpen, setImportOpen] = useState(false);
@@ -156,14 +195,13 @@ function AdminBookingsPage() {
       qc.invalidateQueries({ queryKey: ["admin", "booking-submissions"] });
       qc.invalidateQueries({ queryKey: ["admin", "booking-forms"] });
       toast.success(
-        `${res.imported}টি নিবন্ধন সফলভাবে ইমপোর্ট হয়েছে!${res.skipped > 0 ? ` (${res.skipped}টি বাদ গেছে)` : ""}`
+        `${res.imported}টি নিবন্ধন সফলভাবে ইমপোর্ট হয়েছে!${res.skipped > 0 ? ` (${res.skipped}টি বাদ গেছে)` : ""}`,
       );
       setImportOpen(false);
       setParsedRows([]);
       setImportFileName("");
     },
-    onError: (err) =>
-      toast.error(err instanceof Error ? err.message : "ইমপোর্ট করা যায়নি"),
+    onError: (err) => toast.error(err instanceof Error ? err.message : "ইমপোর্ট করা যায়নি"),
   });
 
   const allRows = submissionsQ.data ?? [];
@@ -177,19 +215,20 @@ function AdminBookingsPage() {
   const mobileFilteredRows = filteredRows.filter((r) => {
     const q = mobileSearch.trim().toLowerCase();
     if (!q) return true;
-    const hay = `${r.confirmedSerial ?? ""} ${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.previousInstitution ?? ""} ${r.address ?? ""} ${r.formTitle} ${r.source ?? ""}`.toLowerCase();
+    const hay =
+      `${r.confirmedSerial ?? ""} ${r.bookingCode} ${r.fullName} ${r.fatherName ?? ""} ${r.phone} ${r.institution ?? ""} ${r.previousInstitution ?? ""} ${r.address ?? ""} ${r.formTitle} ${r.source ?? ""}`.toLowerCase();
     return hay.includes(q);
   });
 
   const pendingCount = allRows.filter(
-    (r) => (selectedFormId === "all" || r.formId === selectedFormId) && r.status === "pending"
+    (r) => (selectedFormId === "all" || r.formId === selectedFormId) && r.status === "pending",
   ).length;
   const confirmedCount = allRows.filter(
-    (r) => (selectedFormId === "all" || r.formId === selectedFormId) && r.status === "confirmed"
+    (r) => (selectedFormId === "all" || r.formId === selectedFormId) && r.status === "confirmed",
   ).length;
   const confirmedRevenue = allRows
     .filter(
-      (r) => (selectedFormId === "all" || r.formId === selectedFormId) && r.status === "confirmed"
+      (r) => (selectedFormId === "all" || r.formId === selectedFormId) && r.status === "confirmed",
     )
     .reduce((sum, r) => sum + Number(r.feeAmount ?? 0), 0);
 
@@ -205,14 +244,31 @@ function AdminBookingsPage() {
   };
 
   const handleOpenImport = () => {
-    const defaultForm =
-      selectedFormId !== "all"
-        ? selectedFormId
-        : (formsQ.data?.[0]?.id ?? "");
+    const defaultForm = selectedFormId !== "all" ? selectedFormId : (formsQ.data?.[0]?.id ?? "");
     setImportFormId(defaultForm);
     setParsedRows([]);
     setImportFileName("");
     setImportOpen(true);
+  };
+
+  const openSmsSettings = async () => {
+    setSmsOpen(true);
+    try {
+      const [settings, logs] = await Promise.all([smsSettingsFn(), smsLogsFn()]);
+      setSmsConfig({ ...settings, token: "" });
+      setSmsLogs(logs);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "SMS settings load হয়নি");
+    }
+  };
+  const saveSmsSettings = async () => {
+    try {
+      await saveSmsFn({ data: { ...smsConfig } });
+      setSmsConfig((s) => ({ ...s, hasToken: s.hasToken || Boolean(s.token), token: "" }));
+      toast.success("SMS settings সংরক্ষিত");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Settings save হয়নি");
+    }
   };
 
   const handleImportFilePick = async (file: File | undefined) => {
@@ -276,7 +332,7 @@ function AdminBookingsPage() {
               "px-2.5 py-1 rounded-md font-medium transition-colors",
               statusFilter === st
                 ? "bg-white text-[#5542F6] shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
+                : "text-slate-600 hover:text-slate-900",
             )}
           >
             {st === "all"
@@ -345,6 +401,9 @@ function AdminBookingsPage() {
           >
             <Upload className="mr-1.5 h-3.5 w-3.5" />
             ইমপোর্ট করুন
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={openSmsSettings}>
+            <MessageSquareText className="mr-1.5 h-4 w-4" /> SMS সেটিংস
           </Button>
           <Button asChild size="sm" variant="outline" className="rounded-xl text-xs font-semibold">
             <Link to="/admin/forms">
@@ -450,7 +509,7 @@ function AdminBookingsPage() {
                           <span
                             className={cn(
                               "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                              badge.className
+                              badge.className,
                             )}
                           >
                             {badge.label}
@@ -465,7 +524,7 @@ function AdminBookingsPage() {
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold shrink-0",
-                        srcBadge.cls
+                        srcBadge.cls,
                       )}
                     >
                       <Globe className="h-2.5 w-2.5" />
@@ -624,9 +683,7 @@ function AdminBookingsPage() {
                     >
                       {r.fullName}
                     </Link>
-                    {r.fatherName && (
-                      <p className="text-xs text-slate-500">পিতা: {r.fatherName}</p>
-                    )}
+                    {r.fatherName && <p className="text-xs text-slate-500">পিতা: {r.fatherName}</p>}
                     <button
                       type="button"
                       onClick={() => copyText(r.phone, `phone-${r.id}`)}
@@ -682,7 +739,7 @@ function AdminBookingsPage() {
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
-                        srcBadge.cls
+                        srcBadge.cls,
                       )}
                     >
                       <Globe className="h-2.5 w-2.5 shrink-0" />
@@ -712,7 +769,7 @@ function AdminBookingsPage() {
                   <span
                     className={cn(
                       "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                      badge.className
+                      badge.className,
                     )}
                   >
                     {badge.label}
@@ -779,7 +836,7 @@ function AdminBookingsPage() {
                     onClick={() => {
                       if (
                         window.confirm(
-                          `"${r.fullName}" (#${r.bookingCode}) স্থায়ীভাবে মুছে ফেলবেন?`
+                          `"${r.fullName}" (#${r.bookingCode}) স্থায়ীভাবে মুছে ফেলবেন?`,
                         )
                       ) {
                         deleteMutation.mutate(r.id);
@@ -797,6 +854,144 @@ function AdminBookingsPage() {
       </div>
 
       {/* Import Dialog (Excel .xls / CSV / JSON) */}
+      <Dialog open={smsOpen} onOpenChange={setSmsOpen}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Booking SMS</DialogTitle>
+            <DialogDescription>
+              PingoLine API token এবং স্বয়ংক্রিয় SMS নিয়ন্ত্রণ করুন। Token এখানে ফেরত দেখানো হয় না।
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <Label>API token {smsConfig.hasToken ? "(সেট করা আছে)" : "(সেট করা নেই)"}</Label>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              placeholder="নতুন token দিলে আগেরটি বদলাবে"
+              value={smsConfig.token}
+              onChange={(e) => setSmsConfig({ ...smsConfig, token: e.target.value })}
+            />
+            <label className="flex gap-2">
+              <input
+                type="checkbox"
+                checked={smsConfig.enabled}
+                onChange={(e) => setSmsConfig({ ...smsConfig, enabled: e.target.checked })}
+              />
+              SMS চালু
+            </label>
+            {(["onPending", "onConfirmed", "onCancelled"] as const).map((key) => (
+              <label key={key} className="mr-4 inline-flex gap-2">
+                <input
+                  type="checkbox"
+                  checked={smsConfig[key]}
+                  onChange={(e) => setSmsConfig({ ...smsConfig, [key]: e.target.checked })}
+                />
+                {key === "onPending"
+                  ? "Pending"
+                  : key === "onConfirmed"
+                    ? "Confirmed"
+                    : "Cancelled"}
+              </label>
+            ))}
+            {(["pendingTemplate", "confirmedTemplate", "cancelledTemplate"] as const).map((key) => (
+              <div key={key}>
+                <Label>{key}</Label>
+                <Textarea
+                  maxLength={1000}
+                  value={smsConfig[key]}
+                  onChange={(e) => setSmsConfig({ ...smsConfig, [key]: e.target.value })}
+                />
+              </div>
+            ))}
+            <p className="text-xs text-slate-500">
+              Placeholder: {"{name}"}, {"{booking_code}"}
+            </p>
+            <div className="flex gap-2">
+              <Button onClick={saveSmsSettings}>সংরক্ষণ</Button>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    setSmsInfo(JSON.stringify(await smsBalanceFn()));
+                  } catch (e) {
+                    toast.error(e instanceof Error ? e.message : "Balance পাওয়া যায়নি");
+                  }
+                }}
+              >
+                Balance দেখুন
+              </Button>
+            </div>
+            {smsInfo && (
+              <pre className="overflow-auto rounded bg-slate-100 p-2 text-xs">{smsInfo}</pre>
+            )}
+            <div className="space-y-2 border-t pt-3">
+              <h3 className="font-semibold">ম্যানুয়াল SMS</h3>
+              <select
+                className="w-full rounded border p-2"
+                value={manualBookingId}
+                onChange={(e) => {
+                  const row = allRows.find((r) => r.id === e.target.value);
+                  setManualBookingId(e.target.value);
+                  setManualPhone(row?.phone ?? "");
+                }}
+              >
+                <option value="">কাস্টম নম্বর</option>
+                {allRows.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.fullName} · {r.bookingCode} · {r.phone}
+                  </option>
+                ))}
+              </select>
+              <Input
+                placeholder="মোবাইল নম্বর"
+                value={manualPhone}
+                onChange={(e) => {
+                  setManualBookingId("");
+                  setManualPhone(e.target.value);
+                }}
+              />
+              <Textarea
+                maxLength={1000}
+                placeholder="বার্তা"
+                value={manualMessage}
+                onChange={(e) => setManualMessage(e.target.value)}
+              />
+              <Button
+                onClick={async () => {
+                  try {
+                    await sendSmsFn({
+                      data: {
+                        phone: manualPhone,
+                        message: manualMessage,
+                        ...(manualBookingId ? { bookingId: manualBookingId } : {}),
+                      },
+                    });
+                    toast.success("SMS পাঠানো হয়েছে");
+                    setManualMessage("");
+                    setSmsLogs(await smsLogsFn());
+                  } catch (e) {
+                    toast.error(e instanceof Error ? e.message : "SMS যায়নি");
+                  }
+                }}
+              >
+                পাঠান
+              </Button>
+            </div>
+            <div className="border-t pt-3">
+              <h3 className="font-semibold">সাম্প্রতিক SMS</h3>
+              <div className="max-h-40 overflow-auto text-xs">
+                {smsLogs.map((log, i) => (
+                  <p key={i} className="border-b py-1">
+                    {log.phone} · {log.event} · {log.status} ·{" "}
+                    {new Date(log.createdAt).toLocaleString()}{" "}
+                    {log.status === "failed" ? log.providerResponse : ""}
+                  </p>
+                ))}
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
         <DialogContent className="max-w-lg w-[95vw] rounded-2xl">
           <DialogHeader>
@@ -893,12 +1088,8 @@ function AdminBookingsPage() {
               </Button>
               <Button
                 type="button"
-                disabled={
-                  !importFormId || parsedRows.length === 0 || importMutation.isPending
-                }
-                onClick={() =>
-                  importMutation.mutate({ formId: importFormId, rows: parsedRows })
-                }
+                disabled={!importFormId || parsedRows.length === 0 || importMutation.isPending}
+                onClick={() => importMutation.mutate({ formId: importFormId, rows: parsedRows })}
                 className="rounded-xl bg-[#5542F6] hover:bg-[#4634d6] text-white font-bold"
               >
                 {importMutation.isPending ? (

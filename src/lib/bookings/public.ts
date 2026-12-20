@@ -6,6 +6,7 @@ import { bookingForms, bookingSubmissions } from "../../../drizzle/schema/bookin
 import { formatBookingCode, type PublicBookingForm } from "./types";
 import { persistBookingImage } from "./media";
 import { dispatchPartnerWebhook } from "./sync";
+import { sendStatusSms } from "./sms";
 
 export const getActiveBookingForms = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicBookingForm[]> => {
@@ -36,7 +37,7 @@ export const getActiveBookingForms = createServerFn({ method: "GET" }).handler(
       console.error("getActiveBookingForms failed:", e);
       return [];
     }
-  }
+  },
 );
 
 export const getBookingFormBySlug = createServerFn({ method: "GET" })
@@ -60,10 +61,7 @@ export const getBookingFormBySlug = createServerFn({ method: "GET" })
         .select({ count: sql<number>`count(*)` })
         .from(bookingSubmissions)
         .where(
-          and(
-            eq(bookingSubmissions.formId, form.id),
-            ne(bookingSubmissions.status, "cancelled")
-          )
+          and(eq(bookingSubmissions.formId, form.id), ne(bookingSubmissions.status, "cancelled")),
         );
 
       return {
@@ -78,9 +76,7 @@ export const getBookingFormBySlug = createServerFn({ method: "GET" })
 
 function normalizeBdPhoneServer(raw: string): string {
   const bnDigits = "০১২৩৪৫৬৭৮৯";
-  const ascii = raw
-    .replace(/[০-৯]/g, (d) => String(bnDigits.indexOf(d)))
-    .replace(/[\s\-()]/g, "");
+  const ascii = raw.replace(/[০-৯]/g, (d) => String(bnDigits.indexOf(d))).replace(/[\s\-()]/g, "");
   if (ascii.startsWith("+880")) return `0${ascii.slice(4)}`;
   if (ascii.startsWith("880")) return `0${ascii.slice(3)}`;
   return ascii;
@@ -96,7 +92,7 @@ const submitBookingSchema = z.object({
     .transform((v) => normalizeBdPhoneServer(v))
     .refine(
       (v) => /^01[3-9]\d{8}$/.test(v),
-      "সঠিক ১১ ডিজিটের বাংলাদেশী মোবাইল নাম্বার দিন (যেমন: 017XXXXXXXX)"
+      "সঠিক ১১ ডিজিটের বাংলাদেশী মোবাইল নাম্বার দিন (যেমন: 017XXXXXXXX)",
     ),
   email: z.string().trim().max(160).optional().default(""),
   institution: z.string().trim().max(240).optional().default(""),
@@ -115,7 +111,7 @@ const submitBookingSchema = z.object({
 
 export async function generateNextSerialCode(
   db: ReturnType<typeof getDb>,
-  offset = 0
+  offset = 0,
 ): Promise<string> {
   const existing = await db
     .select({ code: bookingSubmissions.bookingCode })
@@ -153,10 +149,7 @@ export const submitBooking = createServerFn({ method: "POST" })
         .select({ count: sql<number>`count(*)` })
         .from(bookingSubmissions)
         .where(
-          and(
-            eq(bookingSubmissions.formId, form.id),
-            ne(bookingSubmissions.status, "cancelled")
-          )
+          and(eq(bookingSubmissions.formId, form.id), ne(bookingSubmissions.status, "cancelled")),
         );
       if (Number(cnt?.count ?? 0) >= form.seatLimit) {
         throw new Error("দুঃখিত, নির্ধারিত আসন সংখ্যা পূর্ণ হয়ে গেছে।");
@@ -175,7 +168,7 @@ export const submitBooking = createServerFn({ method: "POST" })
     if (form.feeAmount > 0 && form.requirePaymentProof) {
       if (!data.senderNumber.trim() && !data.transactionId.trim()) {
         throw new Error(
-          "পেমেন্ট নিশ্চিত করতে বিকাশ সেন্ডার নাম্বার বা ট্রানজেকশন আইডি (TrxID) প্রদান করুন।"
+          "পেমেন্ট নিশ্চিত করতে বিকাশ সেন্ডার নাম্বার বা ট্রানজেকশন আইডি (TrxID) প্রদান করুন।",
         );
       }
     }
@@ -237,6 +230,11 @@ export const submitBooking = createServerFn({ method: "POST" })
     }
 
     // Automatically forward sanitized participant data (NO payment info!) to partner webhook if configured
+    try {
+      await sendStatusSms(id, "pending");
+    } catch (error) {
+      console.error("Pending booking SMS failed", error);
+    }
     if (form.webhookUrl?.trim()) {
       await dispatchPartnerWebhook(db as never, form, newRow);
     }

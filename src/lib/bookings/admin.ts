@@ -13,6 +13,14 @@ import {
 } from "./types";
 import { dispatchPartnerWebhook } from "./sync";
 import { generateNextSerialCode } from "./public";
+import {
+  checkSmsBalance,
+  getSmsSettings,
+  listSmsLogs,
+  saveSmsSettings,
+  sendBookingSms,
+  sendStatusSms,
+} from "./sms";
 
 const formPayloadSchema = z.object({
   title: z.string().trim().min(2, "শিরোনাম আবশ্যক").max(260),
@@ -70,7 +78,7 @@ export const adminListBookingForms = createServerFn({ method: "GET" })
           pending: Number(s.pending ?? 0),
           confirmed: Number(s.confirmed ?? 0),
         },
-      ])
+      ]),
     );
 
     return forms.map((f) => {
@@ -141,7 +149,7 @@ export const adminCreateBookingForm = createServerFn({ method: "POST" })
 export const adminUpdateBookingForm = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator((data: unknown) =>
-    formPayloadSchema.extend({ id: z.string().min(1) }).parse(data)
+    formPayloadSchema.extend({ id: z.string().min(1) }).parse(data),
   )
   .handler(async ({ data, context }) => {
     await verifyAdmin(context.userId);
@@ -186,7 +194,7 @@ export const adminUpdateBookingForm = createServerFn({ method: "POST" })
 export const adminToggleBookingFormActive = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator((data: unknown) =>
-    z.object({ id: z.string().min(1), isActive: z.boolean() }).parse(data)
+    z.object({ id: z.string().min(1), isActive: z.boolean() }).parse(data),
   )
   .handler(async ({ data, context }) => {
     await verifyAdmin(context.userId);
@@ -220,6 +228,7 @@ export const adminListBookingSubmissions = createServerFn({ method: "GET" })
         formId: bookingSubmissions.formId,
         bookingCode: bookingSubmissions.bookingCode,
         confirmedSerial: bookingSubmissions.confirmedSerial,
+        status: bookingSubmissions.status,
         fullName: bookingSubmissions.fullName,
         fatherName: bookingSubmissions.fatherName,
         phone: bookingSubmissions.phone,
@@ -241,7 +250,6 @@ export const adminListBookingSubmissions = createServerFn({ method: "GET" })
         externalId: bookingSubmissions.externalId,
         webhookStatus: bookingSubmissions.webhookStatus,
         webhookError: bookingSubmissions.webhookError,
-        status: bookingSubmissions.status,
         adminNotes: bookingSubmissions.adminNotes,
         createdAt: bookingSubmissions.createdAt,
         formTitle: bookingForms.title,
@@ -267,7 +275,7 @@ export const adminUpdateBookingSubmission = createServerFn({ method: "POST" })
         status: z.enum(["pending", "confirmed", "cancelled"]),
         adminNotes: z.string().max(1000).optional().nullable(),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     await verifyAdmin(context.userId);
@@ -278,6 +286,7 @@ export const adminUpdateBookingSubmission = createServerFn({ method: "POST" })
         id: bookingSubmissions.id,
         formId: bookingSubmissions.formId,
         confirmedSerial: bookingSubmissions.confirmedSerial,
+        status: bookingSubmissions.status,
       })
       .from(bookingSubmissions)
       .where(eq(bookingSubmissions.id, data.id))
@@ -313,7 +322,95 @@ export const adminUpdateBookingSubmission = createServerFn({ method: "POST" })
       })
       .where(eq(bookingSubmissions.id, data.id));
 
+    if (current.status !== data.status) {
+      try {
+        await sendStatusSms(data.id, data.status);
+      } catch (error) {
+        console.error("Booking status SMS failed", error);
+      }
+    }
+
     return { success: true, confirmedSerial: nextConfirmedSerial };
+  });
+
+export const adminGetBookingSmsSettings = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => {
+    await verifyAdmin(context.userId);
+    const s = await getSmsSettings();
+    return {
+      enabled: s.enabled,
+      hasToken: Boolean(s.tokenCiphertext),
+      onPending: s.onPending,
+      onConfirmed: s.onConfirmed,
+      onCancelled: s.onCancelled,
+      pendingTemplate: s.pendingTemplate,
+      confirmedTemplate: s.confirmedTemplate,
+      cancelledTemplate: s.cancelledTemplate,
+    };
+  });
+
+export const adminSaveBookingSmsSettings = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        enabled: z.boolean(),
+        token: z.string().max(500).optional(),
+        onPending: z.boolean(),
+        onConfirmed: z.boolean(),
+        onCancelled: z.boolean(),
+        pendingTemplate: z.string().min(1).max(1000),
+        confirmedTemplate: z.string().min(1).max(1000),
+        cancelledTemplate: z.string().min(1).max(1000),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await verifyAdmin(context.userId);
+    await saveSmsSettings({ ...data, token: data.token ?? "" });
+    return { success: true };
+  });
+
+export const adminSendBookingSms = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        bookingId: z.string().optional(),
+        phone: z
+          .string()
+          .trim()
+          .regex(/^(?:01\d{9}|8801\d{9})$/, "বাংলাদেশি মোবাইল নম্বর দিন"),
+        message: z.string().trim().min(1).max(1000),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await verifyAdmin(context.userId);
+    if (data.bookingId) {
+      const [booking] = await getDb()
+        .select({ phone: bookingSubmissions.phone })
+        .from(bookingSubmissions)
+        .where(eq(bookingSubmissions.id, data.bookingId))
+        .limit(1);
+      if (!booking || booking.phone !== data.phone) throw new Error("Booking phone mismatch.");
+    }
+    await sendBookingSms(data.phone, data.message, "manual", data.bookingId);
+    return { success: true };
+  });
+
+export const adminGetBookingSmsBalance = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => {
+    await verifyAdmin(context.userId);
+    return checkSmsBalance();
+  });
+export const adminListBookingSmsLogs = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => {
+    await verifyAdmin(context.userId);
+    return listSmsLogs();
   });
 
 export const adminResendBookingWebhook = createServerFn({ method: "POST" })
@@ -427,7 +524,7 @@ export const adminImportBookingSubmissions = createServerFn({ method: "POST" })
         formId: z.string().min(1),
         rows: z.array(importRowSchema).min(1).max(500),
       })
-      .parse(data)
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     await verifyAdmin(context.userId);
