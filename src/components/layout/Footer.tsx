@@ -232,7 +232,7 @@ export function Footer() {
             rel="noopener noreferrer"
             className="dev-credit text-[11px] sm:text-sm font-semibold tracking-wide"
           >
-            {t({ en: "Developed by Anwarul Karim", bn: "ডেভেলপ করেছেন আনোয়ারুল করিম", ar: "تطوير: أنوار الكريم" })}
+            Developed by Anwarul Karim
           </a>
         </div>
       </div>
