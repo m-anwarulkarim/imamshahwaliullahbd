@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, BookOpen, Download, FileText } from "lucide-react";
+import { ArrowLeft, BookOpen, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getMagazineById, magazineReadUrl, magazineDownloadUrl, formatIssueMonth } from "@/lib/content";
+import { getMagazineById, magazineReadUrl, formatIssueMonth } from "@/lib/content";
 import { useLanguage } from "@/lib/i18n";
 import { seo, SITE_URL } from "@/lib/seo";
 import type { magazines } from "../../../drizzle/schema/content";
@@ -47,7 +47,6 @@ function MagazineDetailPage() {
 
   const version = magazine.updatedAt ? new Date(magazine.updatedAt).getTime() : "v2";
   const readUrl = magazineReadUrl(magazine.id, version);
-  const downloadUrl = magazineDownloadUrl(magazine.id, version);
 
   return (
     <div className="min-h-screen bg-background">
@@ -82,14 +81,6 @@ function MagazineDetailPage() {
                     {t({ en: "Read Online", bn: "অনলাইনে পড়ুন", ar: "اقرأ عبر الإنترنت" })}
                   </a>
                 </Button>
-                {magazine.pdfUrl && (
-                  <Button asChild variant="outline" className="w-full" size="lg">
-                    <a href={downloadUrl} target="_blank" rel="noopener noreferrer" download>
-                      <Download className="mr-2 h-5 w-5" />
-                      {t({ en: "Download PDF", bn: "PDF ডাউনলোড করুন", ar: "تحميل PDF" })}
-                    </a>
-                  </Button>
-                )}
               </div>
             </div>
           </aside>
@@ -145,14 +136,6 @@ function MagazineDetailPage() {
                       >
                         <BookOpen className="h-3.5 w-3.5" />
                         {t({ en: "Open Fullscreen", bn: "পূর্ণ স্ক্রিনে পড়ুন", ar: "فتح في شاشة كاملة" })}
-                      </a>
-                      <span className="text-muted-foreground/40">•</span>
-                      <a
-                        href={downloadUrl}
-                        className="inline-flex items-center gap-1.5 hover:text-primary transition-colors font-medium"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        {t({ en: "Download", bn: "ডাউনলোড", ar: "تحميل" })}
                       </a>
                     </div>
                   </div>
