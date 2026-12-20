@@ -104,26 +104,35 @@ async function callApi(path: string, body?: unknown) {
   const text = await response.text();
   if (!response.ok) throw new Error(`PingoLine HTTP ${response.status}: ${text.slice(0, 500)}`);
   const payload = text ? (JSON.parse(text) as Record<string, unknown>) : {};
-  if (payload.status === "error" || payload.status === "failed" || payload.success === false) {
+  if (
+    payload["status"] === "error" ||
+    payload["status"] === "failed" ||
+    payload["success"] === false
+  ) {
     throw new Error(
-      `PingoLine rejected SMS: ${String(payload.message ?? "unknown error").slice(0, 500)}`,
+      `PingoLine rejected SMS: ${String(payload["message"] ?? "unknown error").slice(0, 500)}`,
     );
   }
   return payload;
 }
 export async function checkSmsBalance(): Promise<{
-  status?: string;
-  balance?: number;
-  currency?: string;
-  rate?: number;
-  gateway_active?: boolean;
+  balance: number | null;
+  currency: string;
+  rate: number | null;
+  gatewayActive: boolean | null;
 }> {
-  return (await callApi("/sms/balance")) as {
-    status?: string;
-    balance?: number;
-    currency?: string;
-    rate?: number;
-    gateway_active?: boolean;
+  const response = await callApi("/sms/balance");
+  const data =
+    response["data"] && typeof response["data"] === "object"
+      ? (response["data"] as Record<string, unknown>)
+      : response;
+  const amount = Number(data["wallet_balance"] ?? data["balance"]);
+  const rate = Number(data["sms_rate"] ?? data["rate"]);
+  return {
+    balance: Number.isFinite(amount) ? amount : null,
+    currency: typeof data["currency"] === "string" ? data["currency"] : "BDT",
+    rate: Number.isFinite(rate) ? rate : null,
+    gatewayActive: typeof data["gateway_active"] === "boolean" ? data["gateway_active"] : null,
   };
 }
 export async function sendBookingSms(

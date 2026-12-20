@@ -133,7 +133,15 @@ function AdminBookingsPage() {
   const [manualPhone, setManualPhone] = useState("");
   const [manualBookingId, setManualBookingId] = useState("");
   const [manualMessage, setManualMessage] = useState("");
-  const [smsInfo, setSmsInfo] = useState("");
+  const [smsBalance, setSmsBalance] = useState<{
+    balance: number | null;
+    currency: string;
+    rate: number | null;
+    gatewayActive: boolean | null;
+  } | null>(null);
+  const [balanceLoading, setBalanceLoading] = useState(false);
+  const [smsSaving, setSmsSaving] = useState(false);
+  const [manualSending, setManualSending] = useState(false);
   const [smsLogs, setSmsLogs] = useState<
     Array<{
       phone: string;
@@ -262,12 +270,15 @@ function AdminBookingsPage() {
     }
   };
   const saveSmsSettings = async () => {
+    setSmsSaving(true);
     try {
       await saveSmsFn({ data: { ...smsConfig } });
       setSmsConfig((s) => ({ ...s, hasToken: s.hasToken || Boolean(s.token), token: "" }));
       toast.success("SMS settings সংরক্ষিত");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Settings save হয়নি");
+    } finally {
+      setSmsSaving(false);
     }
   };
 
@@ -855,79 +866,178 @@ function AdminBookingsPage() {
 
       {/* Import Dialog (Excel .xls / CSV / JSON) */}
       <Dialog open={smsOpen} onOpenChange={setSmsOpen}>
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogContent className="flex max-h-[min(92dvh,900px)] w-[calc(100vw-1.5rem)] max-w-2xl min-w-0 flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:w-[calc(100vw-3rem)]">
           <DialogHeader>
-            <DialogTitle>Booking SMS</DialogTitle>
-            <DialogDescription>
-              PingoLine API token এবং স্বয়ংক্রিয় SMS নিয়ন্ত্রণ করুন। Token এখানে ফেরত দেখানো হয় না।
-            </DialogDescription>
+            <div className="border-b border-slate-200 bg-white px-5 py-4 pr-12 sm:px-6">
+              <DialogTitle className="flex items-center gap-2 text-lg text-slate-900">
+                <MessageSquareText className="h-5 w-5 text-emerald-700" /> বুকিং SMS সেটিংস
+              </DialogTitle>
+              <DialogDescription className="mt-1 text-sm">
+                কখন SMS যাবে, বার্তার লেখা এবং ম্যানুয়াল পাঠানো এখান থেকে নিয়ন্ত্রণ করুন।
+              </DialogDescription>
+            </div>
           </DialogHeader>
-          <div className="space-y-3 text-sm">
-            <Label>API token {smsConfig.hasToken ? "(সেট করা আছে)" : "(সেট করা নেই)"}</Label>
-            <Input
-              type="password"
-              autoComplete="new-password"
-              placeholder="নতুন token দিলে আগেরটি বদলাবে"
-              value={smsConfig.token}
-              onChange={(e) => setSmsConfig({ ...smsConfig, token: e.target.value })}
-            />
-            <label className="flex gap-2">
-              <input
-                type="checkbox"
-                checked={smsConfig.enabled}
-                onChange={(e) => setSmsConfig({ ...smsConfig, enabled: e.target.checked })}
+          <div className="min-w-0 space-y-5 overflow-x-hidden overflow-y-auto bg-slate-50 px-4 py-5 text-sm sm:px-6">
+            <section className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold text-slate-900">PingoLine সংযোগ</h3>
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-xs font-medium",
+                    smsConfig.hasToken
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-amber-50 text-amber-700",
+                  )}
+                >
+                  {smsConfig.hasToken ? "Token সংরক্ষিত" : "Token প্রয়োজন"}
+                </span>
+              </div>
+              <Label htmlFor="booking-sms-token">API token</Label>
+              <Input
+                id="booking-sms-token"
+                type="password"
+                autoComplete="new-password"
+                placeholder={
+                  smsConfig.hasToken
+                    ? "নতুন token দিয়ে আগেরটি পরিবর্তন করুন"
+                    : "PingoLine API token দিন"
+                }
+                value={smsConfig.token}
+                onChange={(e) => setSmsConfig({ ...smsConfig, token: e.target.value })}
               />
-              SMS চালু
-            </label>
-            {(["onPending", "onConfirmed", "onCancelled"] as const).map((key) => (
-              <label key={key} className="mr-4 inline-flex gap-2">
+              <p className="text-xs text-slate-500">সংরক্ষিত token এখানে দেখানো হয় না।</p>
+            </section>
+            <section className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">স্বয়ংক্রিয় SMS</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  SMS চালু করে যে অবস্থাগুলোতে বার্তা পাঠাতে চান সেগুলো বেছে নিন।
+                </p>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-slate-50 p-3 font-medium text-slate-800">
                 <input
                   type="checkbox"
-                  checked={smsConfig[key]}
-                  onChange={(e) => setSmsConfig({ ...smsConfig, [key]: e.target.checked })}
+                  className="h-4 w-4 accent-emerald-700"
+                  checked={smsConfig.enabled}
+                  onChange={(e) => setSmsConfig({ ...smsConfig, enabled: e.target.checked })}
                 />
-                {key === "onPending"
-                  ? "Pending"
-                  : key === "onConfirmed"
-                    ? "Confirmed"
-                    : "Cancelled"}
+                স্বয়ংক্রিয় SMS চালু
               </label>
-            ))}
-            {(["pendingTemplate", "confirmedTemplate", "cancelledTemplate"] as const).map((key) => (
-              <div key={key}>
-                <Label>{key}</Label>
-                <Textarea
-                  maxLength={1000}
-                  value={smsConfig[key]}
-                  onChange={(e) => setSmsConfig({ ...smsConfig, [key]: e.target.value })}
-                />
+              <div className="grid gap-2 sm:grid-cols-3">
+                {(["onPending", "onConfirmed", "onCancelled"] as const).map((key) => (
+                  <label
+                    key={key}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-3 text-slate-700"
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-emerald-700"
+                      checked={smsConfig[key]}
+                      onChange={(e) => setSmsConfig({ ...smsConfig, [key]: e.target.checked })}
+                    />
+                    {key === "onPending"
+                      ? "পেন্ডিং হলে"
+                      : key === "onConfirmed"
+                        ? "কনফার্ম হলে"
+                        : "বাতিল হলে"}
+                  </label>
+                ))}
               </div>
-            ))}
-            <p className="text-xs text-slate-500">
-              Placeholder: {"{name}"}, {"{booking_code}"}, {"{entry_id}"} (Confirmed এন্ট্রি আইডি)
-            </p>
-            <div className="flex gap-2">
-              <Button onClick={saveSmsSettings}>সংরক্ষণ</Button>
-              <Button
-                variant="outline"
-                onClick={async () => {
-                  try {
-                    setSmsInfo(JSON.stringify(await smsBalanceFn()));
-                  } catch (e) {
-                    toast.error(e instanceof Error ? e.message : "Balance পাওয়া যায়নি");
-                  }
-                }}
-              >
-                Balance দেখুন
-              </Button>
-            </div>
-            {smsInfo && (
-              <pre className="overflow-auto rounded bg-slate-100 p-2 text-xs">{smsInfo}</pre>
-            )}
-            <div className="space-y-2 border-t pt-3">
-              <h3 className="font-semibold">ম্যানুয়াল SMS</h3>
+              {(["pendingTemplate", "confirmedTemplate", "cancelledTemplate"] as const).map(
+                (key) => (
+                  <div key={key} className="space-y-2">
+                    <Label htmlFor={key} className="font-medium text-slate-800">
+                      {key === "pendingTemplate"
+                        ? "পেন্ডিং SMS বার্তা"
+                        : key === "confirmedTemplate"
+                          ? "কনফার্ম SMS বার্তা"
+                          : "বাতিল SMS বার্তা"}
+                    </Label>
+                    <Textarea
+                      id={key}
+                      className="min-h-20 w-full min-w-0 resize-y"
+                      maxLength={1000}
+                      value={smsConfig[key]}
+                      onChange={(e) => setSmsConfig({ ...smsConfig, [key]: e.target.value })}
+                    />
+                    {key === "confirmedTemplate" && (
+                      <p className="text-xs text-slate-500">
+                        এখানে {"{entry_id}"} দিলে কনফার্ম হওয়ার পর চার সংখ্যার এন্ট্রি আইডি যাবে।
+                      </p>
+                    )}
+                  </div>
+                ),
+              )}
+              <p className="text-xs text-slate-500">
+                ব্যবহারযোগ্য তথ্য: <code>{"{name}"}</code> নাম, <code>{"{booking_code}"}</code>{" "}
+                বুকিং কোড, <code>{"{entry_id}"}</code> এন্ট্রি আইডি।
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={smsSaving} onClick={saveSmsSettings}>
+                  {smsSaving ? "সংরক্ষণ হচ্ছে…" : "সেটিংস সংরক্ষণ"}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={balanceLoading}
+                  onClick={async () => {
+                    setBalanceLoading(true);
+                    try {
+                      setSmsBalance(await smsBalanceFn());
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Balance পাওয়া যায়নি");
+                    } finally {
+                      setBalanceLoading(false);
+                    }
+                  }}
+                >
+                  {balanceLoading ? "দেখা হচ্ছে…" : "SMS ব্যালান্স দেখুন"}
+                </Button>
+              </div>
+              {smsBalance && (
+                <div
+                  className="grid gap-3 rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-sm sm:grid-cols-3"
+                  aria-live="polite"
+                >
+                  <div>
+                    <p className="text-xs text-slate-600">বর্তমান ব্যালান্স</p>
+                    <p className="font-semibold text-emerald-900">
+                      {smsBalance.balance === null
+                        ? "তথ্য নেই"
+                        : `${smsBalance.balance.toFixed(2)} ${smsBalance.currency}`}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-600">প্রতি SMS খরচ</p>
+                    <p className="font-semibold text-emerald-900">
+                      {smsBalance.rate === null
+                        ? "তথ্য নেই"
+                        : `${smsBalance.rate.toFixed(2)} ${smsBalance.currency}`}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-600">গেটওয়ে</p>
+                    <p className="font-semibold text-emerald-900">
+                      {smsBalance.gatewayActive === null
+                        ? "তথ্য নেই"
+                        : smsBalance.gatewayActive
+                          ? "সক্রিয়"
+                          : "নিষ্ক্রিয়"}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </section>
+            <section className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">ম্যানুয়াল SMS</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  কোনো নিবন্ধন বেছে নিন অথবা সরাসরি মোবাইল নম্বর লিখুন।
+                </p>
+              </div>
+              <Label htmlFor="manual-sms-booking">প্রাপক</Label>
               <select
-                className="w-full rounded border p-2"
+                id="manual-sms-booking"
+                className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3"
                 value={manualBookingId}
                 onChange={(e) => {
                   const row = allRows.find((r) => r.id === e.target.value);
@@ -935,7 +1045,7 @@ function AdminBookingsPage() {
                   setManualPhone(row?.phone ?? "");
                 }}
               >
-                <option value="">কাস্টম নম্বর</option>
+                <option value="">নতুন মোবাইল নম্বর</option>
                 {allRows.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.fullName} · {r.bookingCode} · {r.phone}
@@ -943,6 +1053,7 @@ function AdminBookingsPage() {
                 ))}
               </select>
               <Input
+                aria-label="মোবাইল নম্বর"
                 placeholder="মোবাইল নম্বর"
                 value={manualPhone}
                 onChange={(e) => {
@@ -951,13 +1062,17 @@ function AdminBookingsPage() {
                 }}
               />
               <Textarea
+                aria-label="SMS বার্তা"
                 maxLength={1000}
+                className="min-h-24"
                 placeholder="বার্তা"
                 value={manualMessage}
                 onChange={(e) => setManualMessage(e.target.value)}
               />
               <Button
+                disabled={manualSending || !manualPhone.trim() || !manualMessage.trim()}
                 onClick={async () => {
+                  setManualSending(true);
                   try {
                     await sendSmsFn({
                       data: {
@@ -971,24 +1086,43 @@ function AdminBookingsPage() {
                     setSmsLogs(await smsLogsFn());
                   } catch (e) {
                     toast.error(e instanceof Error ? e.message : "SMS যায়নি");
+                  } finally {
+                    setManualSending(false);
                   }
                 }}
               >
-                পাঠান
+                {manualSending ? "পাঠানো হচ্ছে…" : "SMS পাঠান"}
               </Button>
-            </div>
-            <div className="border-t pt-3">
-              <h3 className="font-semibold">সাম্প্রতিক SMS</h3>
-              <div className="max-h-40 overflow-auto text-xs">
+            </section>
+            <section className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+              <h3 className="font-semibold text-slate-900">সাম্প্রতিক SMS</h3>
+              <div className="max-h-40 overflow-y-auto text-xs">
+                {smsLogs.length === 0 && <p className="text-slate-500">এখনো কোনো SMS লগ নেই।</p>}
                 {smsLogs.map((log, i) => (
-                  <p key={i} className="border-b py-1">
-                    {log.phone} · {log.event} · {log.status} ·{" "}
-                    {new Date(log.createdAt).toLocaleString()}{" "}
-                    {log.status === "failed" ? log.providerResponse : ""}
-                  </p>
+                  <div
+                    key={i}
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-1 border-b py-2 last:border-0"
+                  >
+                    <span className="min-w-0 break-all text-slate-700">
+                      {log.phone} · {log.event} · {new Date(log.createdAt).toLocaleString("bn-BD")}
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 font-medium",
+                        log.status === "failed"
+                          ? "bg-rose-50 text-rose-700"
+                          : "bg-emerald-50 text-emerald-700",
+                      )}
+                    >
+                      {log.status === "failed" ? "ব্যর্থ" : "পাঠানো হয়েছে"}
+                    </span>
+                    {log.status === "failed" && log.providerResponse && (
+                      <p className="w-full break-words text-rose-700">{log.providerResponse}</p>
+                    )}
+                  </div>
                 ))}
               </div>
-            </div>
+            </section>
           </div>
         </DialogContent>
       </Dialog>
