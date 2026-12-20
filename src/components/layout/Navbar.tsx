@@ -37,6 +37,7 @@ const navLinks = [
   { to: "/events", label: { en: "Events", bn: "কার্যক্রম", ar: "الفعاليات" } },
   { to: "/faq", label: { en: "FAQ", bn: "জিজ্ঞাসা", ar: "الأسئلة الشائعة" } },
   { to: "/membership", label: { en: "Membership", bn: "সদস্যপদ", ar: "العضوية" } },
+  { to: "/administration/patrons", label: { en: "Member Directory", bn: "সদস্য তালিকা", ar: "قائمة الأعضاء" } },
   { to: "/contact", label: { en: "Contact", bn: "যোগাযোগ", ar: "اتصل بنا" } },
 ];
 

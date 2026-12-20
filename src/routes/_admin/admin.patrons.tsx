@@ -32,8 +32,8 @@ function AdminPatronsPage() {
   return (
     <ContentManager
       createOnOpen={Boolean(create)}
-      title="Patron Council Management (পৃষ্ঠপোষক পরিষদ)"
-      description="Manage all 6 tiers of institute patrons, contact numbers, designations, and addresses."
+      title="সদস্য তালিকা ব্যবস্থাপনা (৬টি ক্যাটাগরি)"
+      description="ক্যাটাগরি নির্দেশিকা: chief = অভিভাবক সদস্য (৫০,০০০৳), founder = প্রতিষ্ঠাতা সদস্য (২৫,০০০৳), life = আজীবন সদস্য (১০,০০০৳), special = জমিদাতা সদস্য (৫,০০০৳/বর্গফুট), honorary = ৩১৩ সদস্য, general = মাসিক সদস্য।"
       fields={[
         { name: "name", label: "Name (বাংলা)", type: "text", required: true },
         { name: "nameEn", label: "Name (English)", type: "text" },
@@ -45,8 +45,8 @@ function AdminPatronsPage() {
           options: [
             "chief",
             "founder",
-            "special",
             "life",
+            "special",
             "honorary",
             "general",
           ],

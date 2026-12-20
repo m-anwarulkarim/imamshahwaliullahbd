@@ -38,9 +38,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_public/administration/patrons")({
   head: () =>
     seo({
-      title: "Patron Council (পৃষ্ঠপোষক পরিষদ) — Imam Shah Waliullah Dehlawi Research Institute",
+      title: "সদস্য তালিকা (Member Directory) — Imam Shah Waliullah Dehlawi Research Institute",
       description:
-        "Patron Council of Imam Shah Waliullah Dehlawi Research Institute featuring 6 prestigious patron tiers, member directory, contact details and regional representations.",
+        "Imam Shah Waliullah Dehlawi Research Institute member directory covering 6 categories: অভিভাবক সদস্য, প্রতিষ্ঠাতা সদস্য, আজীবন সদস্য, জমিদাতা সদস্য, ৩১৩ সদস্য ও মাসিক সদস্য।",
       path: "/administration/patrons",
     }),
   loader: () => getPublishedPatrons(),
@@ -143,19 +143,19 @@ function PatronCouncilPage() {
       {/* Hero */}
       <PageHero
         eyebrow={t({
-          en: "Governance & Administration",
-          bn: "প্রশাসন ও পরিচালনা",
-          ar: "الإدارة والحوكمة",
+          en: "Member Directory (6 Categories)",
+          bn: "সদস্য তালিকা (৬টি ক্যাটাগরি)",
+          ar: "قائمة الأعضاء (٦ فئات)",
         })}
         title={t({
-          en: "Patron Council",
-          bn: "পৃষ্ঠপোষক পরিষদ",
-          ar: "مجلس الرعاة والمؤسسين",
+          en: "Member Directory",
+          bn: "সদস্য তালিকা",
+          ar: "قائمة الأعضاء",
         })}
         subtitle={t({
-          en: "The distinguished Patrons and Benefactors supporting the scholarly and educational mission of Imam Shah Waliullah Dehlawi Research Institute.",
-          bn: "ইমাম শাহ ওয়ালীউল্লাহ দেহলভী (রহ.) রিসার্চ ইনস্টিটিউটের পৃষ্ঠপোষক পরিষদের সদস্যবৃন্দ—যাঁদের পৃষ্ঠপোষকতা ও দোয়ায় প্রতিষ্ঠানটি ইলম ও গবেষণার খেদমতে এগিয়ে চলেছে।",
-          ar: "أعضاء مجلس رعاة معهد الإمام شاه ولي الله الدهلوي للبحوث، الذين يسهمون في دعم مسيرته العلمية والفكرية.",
+          en: "Directory of respected Guardian, Founding, Lifetime, Land Donor, 313 and Monthly members supporting Imam Shah Waliullah Dehlawi Research Institute.",
+          bn: "ইমাম শাহ ওয়ালিউল্লাহ রহ. রিসার্চ ইনস্টিটিউটের অভিভাবক, প্রতিষ্ঠাতা, আজীবন, জমিদাতা, ৩১৩ ও মাসিক সদস্যবৃন্দের সংরক্ষিত তালিকা।",
+          ar: "قائمة الأعضاء الموقرين لمعهد الإمام شاه ولي الله الدهلوي للدراسات والبحوث.",
         })}
       />
 
@@ -172,7 +172,7 @@ function PatronCouncilPage() {
             </Link>
             <ChevronRight className="h-3 w-3" />
             <span className="font-medium text-primary">
-              {t({ en: "Patron Council", bn: "পৃষ্ঠপোষক পরিষদ", ar: "مجلس الرعاة" })}
+              {t({ en: "Member Directory", bn: "সদস্য তালিকা", ar: "قائمة الأعضاء" })}
             </span>
           </div>
         </div>
