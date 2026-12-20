@@ -127,7 +127,7 @@ function AdminBookingsPage() {
     onConfirmed: true,
     onCancelled: false,
     pendingTemplate: "আপনার বুকিং {booking_code} গ্রহণ করা হয়েছে। এটি পেন্ডিং আছে।",
-    confirmedTemplate: "অভিনন্দন {name}, আপনার বুকিং {booking_code} কনফার্ম হয়েছে।",
+    confirmedTemplate: "অভিনন্দন {name}, আপনার নিবন্ধন নিশ্চিত হয়েছে। এন্ট্রি আইডি: {entry_id}।",
     cancelledTemplate: "দুঃখিত {name}, আপনার বুকিং {booking_code} বাতিল করা হয়েছে।",
   });
   const [manualPhone, setManualPhone] = useState("");
@@ -904,7 +904,7 @@ function AdminBookingsPage() {
               </div>
             ))}
             <p className="text-xs text-slate-500">
-              Placeholder: {"{name}"}, {"{booking_code}"}
+              Placeholder: {"{name}"}, {"{booking_code}"}, {"{entry_id}"} (Confirmed এন্ট্রি আইডি)
             </p>
             <div className="flex gap-2">
               <Button onClick={saveSmsSettings}>সংরক্ষণ</Button>

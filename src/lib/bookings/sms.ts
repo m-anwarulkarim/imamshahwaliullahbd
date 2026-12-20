@@ -136,32 +136,28 @@ export async function sendBookingSms(
   const id = crypto.randomUUID();
   try {
     const result = await callApi("/sms/send", { phone, message });
-    await db
-      .insert(bookingSmsLogs)
-      .values({
-        id,
-        bookingId: bookingId ?? null,
-        phone,
-        message,
-        event,
-        status: "success",
-        providerResponse: JSON.stringify(result),
-        createdAt: new Date(),
-      });
+    await db.insert(bookingSmsLogs).values({
+      id,
+      bookingId: bookingId ?? null,
+      phone,
+      message,
+      event,
+      status: "success",
+      providerResponse: JSON.stringify(result),
+      createdAt: new Date(),
+    });
     return result;
   } catch (error) {
-    await db
-      .insert(bookingSmsLogs)
-      .values({
-        id,
-        bookingId: bookingId ?? null,
-        phone,
-        message,
-        event,
-        status: "failed",
-        providerResponse: error instanceof Error ? error.message : "SMS failed",
-        createdAt: new Date(),
-      });
+    await db.insert(bookingSmsLogs).values({
+      id,
+      bookingId: bookingId ?? null,
+      phone,
+      message,
+      event,
+      status: "failed",
+      providerResponse: error instanceof Error ? error.message : "SMS failed",
+      createdAt: new Date(),
+    });
     throw error;
   }
 }
@@ -184,6 +180,7 @@ export async function sendStatusSms(
       name: bookingSubmissions.fullName,
       phone: bookingSubmissions.phone,
       code: bookingSubmissions.bookingCode,
+      entryId: bookingSubmissions.confirmedSerial,
     })
     .from(bookingSubmissions)
     .where(eq(bookingSubmissions.id, bookingId))
@@ -194,7 +191,11 @@ export async function sendStatusSms(
     confirmed: settings.confirmedTemplate,
     cancelled: settings.cancelledTemplate,
   }[status];
-  const message = template.replaceAll("{name}", row.name).replaceAll("{booking_code}", row.code);
+  if (status === "confirmed" && !row.entryId) throw new Error("Confirmed booking has no Entry ID.");
+  const message = template
+    .replaceAll("{name}", row.name)
+    .replaceAll("{booking_code}", row.code)
+    .replaceAll("{entry_id}", row.entryId ?? "");
   await sendBookingSms(row.phone, message, status, bookingId);
 }
 export async function listSmsLogs() {

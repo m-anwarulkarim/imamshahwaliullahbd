@@ -2,6 +2,8 @@
 
 The booking admin page has an **SMS সেটিংস** panel. It stores the PingoLine API token encrypted in D1 and never returns it to the browser. Pending, confirmed, and cancelled messages have separate switches and templates. Admins can send a manual message to a booking or a custom number, view recent logs, and query the SMS balance.
 
+Templates support `{name}` and `{booking_code}`. Confirmed bookings also support `{entry_id}`, the four-digit Entry ID assigned on confirmation; use this in the confirmation message instead of the application booking code. Existing installations should apply `drizzle/migrations/0008_booking_sms_entry_id.sql` after `0007`.
+
 ## Before enabling SMS
 
 1. Apply `drizzle/migrations/0007_booking_sms.sql` to the Cloudflare D1 database used by the site. For example, from the project directory: `npx wrangler d1 execute imamshahwaliullahbd --remote --file=drizzle/migrations/0007_booking_sms.sql`. Use `--local` for local development.
