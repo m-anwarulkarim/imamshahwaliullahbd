@@ -915,6 +915,25 @@ X-Source: subdomain   // অথবা পার্টনার সাইট হ�
                   </pre>
                 </div>
 
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 space-y-2">
+                  <h4 className="font-bold">যৌথ সিরিয়াল: পার্টনার থেকে কনফার্ম (API v3)</h4>
+                  <p>
+                    পার্টনার backend থেকে একই Inbound API Key দিয়ে নিচের endpoint কল করুন। দুই সাইট
+                    একই ডাটাবেস থেকে পরের এন্ট্রি আইডি পাবে।
+                  </p>
+                  <pre className="whitespace-pre-wrap break-all">{`POST /api/public/forms/${apiGuideForm.slug}/submissions/{submissionId}/status
+X-API-Key: YOUR_INBOUND_API_KEY
+Content-Type: application/json
+
+{"status":"confirmed"}
+
+GET /api/public/forms/${apiGuideForm.slug}/submissions/{submissionId}
+X-API-Key: YOUR_INBOUND_API_KEY`}</pre>
+                  <p>
+                    Response-এর entryId সংরক্ষণ করুন। একই submissionId আবার কনফার্ম করলে আগের নম্বরই
+                    ফিরবে। Key শুধু backend-এ রাখুন। নিজস্ব সিরিয়াল বানাবেন না।
+                  </p>
+                </div>
                 {/* 2. Outbound Webhook */}
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2.5">
                   <h4 className="font-bold text-emerald-900 flex items-center gap-1.5">

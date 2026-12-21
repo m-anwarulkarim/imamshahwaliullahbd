@@ -11,7 +11,8 @@ import {
   type AdminBookingFormRow,
   type AdminBookingSubmissionRow,
 } from "./types";
-import { dispatchPartnerStatusWebhook, dispatchPartnerWebhook } from "./sync";
+import { dispatchPartnerWebhook } from "./sync";
+import { changeBookingStatus } from "./status";
 import { generateNextSerialCode } from "./public";
 import {
   checkSmsBalance,
@@ -230,9 +231,6 @@ export const adminListBookingSubmissions = createServerFn({ method: "GET" })
         confirmedSerial: bookingSubmissions.confirmedSerial,
         status: bookingSubmissions.status,
         fullName: bookingSubmissions.fullName,
-        phone: bookingSubmissions.phone,
-        bookingCode: bookingSubmissions.bookingCode,
-        fullName: bookingSubmissions.fullName,
         fatherName: bookingSubmissions.fatherName,
         phone: bookingSubmissions.phone,
         email: bookingSubmissions.email,
@@ -297,69 +295,13 @@ export const adminUpdateBookingSubmission = createServerFn({ method: "POST" })
 
     if (!current) throw new Error("নিবন্ধন খুঁজে পাওয়া যায়নি।");
 
-    let nextConfirmedSerial = current.confirmedSerial ?? null;
-
-    // Assign a sequential 4-digit Entry ID (0001, 0002, ...) when confirmed for the first time
-    if (data.status === "confirmed" && !nextConfirmedSerial) {
-      const existingConfirmed = await db
-        .select({ serial: bookingSubmissions.confirmedSerial })
-        .from(bookingSubmissions)
-        .where(eq(bookingSubmissions.formId, current.formId));
-
-      let maxNum = 0;
-      for (const r of existingConfirmed) {
-        if (r.serial && /^\d+$/.test(r.serial)) {
-          const n = Number.parseInt(r.serial, 10);
-          if (Number.isFinite(n) && n > maxNum) maxNum = n;
-        }
-      }
-      nextConfirmedSerial = String(maxNum + 1).padStart(4, "0");
-    }
-
-    await db
-      .update(bookingSubmissions)
-      .set({
-        status: data.status,
-        confirmedSerial: nextConfirmedSerial,
-        adminNotes: data.adminNotes ?? null,
-      })
-      .where(eq(bookingSubmissions.id, data.id));
-
-    let partnerSync: "sent" | "failed" | "not_configured" = "not_configured";
-    if (current.status !== data.status) {
-      const [form] = await db
-        .select()
-        .from(bookingForms)
-        .where(eq(bookingForms.id, current.formId))
-        .limit(1);
-      if (form) {
-        const sync = await dispatchPartnerStatusWebhook(
-          form,
-          {
-            id: current.id,
-            bookingCode: current.bookingCode,
-            confirmedSerial: nextConfirmedSerial,
-            fullName: current.fullName,
-            phone: current.phone,
-            source: "website",
-          },
-          data.status,
-        );
-        partnerSync = sync.status;
-        if (sync.status === "failed")
-          console.error("Partner booking status sync failed", sync.error);
-      }
-    }
-
-    if (current.status !== data.status) {
-      try {
-        await sendStatusSms(data.id, data.status);
-      } catch (error) {
-        console.error("Booking status SMS failed", error);
-      }
-    }
-
-    return { success: true, confirmedSerial: nextConfirmedSerial, partnerSync };
+    const [form] = await db
+      .select()
+      .from(bookingForms)
+      .where(eq(bookingForms.id, current.formId))
+      .limit(1);
+    if (!form) throw new Error("Form not found");
+    return changeBookingStatus(db, form, data.id, data.status, data.adminNotes);
   });
 
 export const adminGetBookingSmsSettings = createServerFn({ method: "GET" })

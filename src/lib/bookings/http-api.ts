@@ -7,6 +7,7 @@ import { getBookingMediaById, persistBookingImage } from "./media";
 import { generateNextSerialCode } from "./public";
 import { dispatchPartnerWebhook } from "./sync";
 import { sendStatusSms } from "./sms";
+import { changeBookingStatus } from "./status";
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -84,6 +85,45 @@ export async function handlePublicFormsApiRequest(
 
   if (!form) {
     return jsonResponse({ error: "Form not found" }, 404);
+  }
+
+  // Partner status operations are server-to-server and always require a configured key.
+  if (action === "submissions" && parts[2]) {
+    const key =
+      request.headers.get("x-api-key")?.trim() ||
+      request.headers
+        .get("authorization")
+        ?.replace(/^Bearer\s+/i, "")
+        .trim();
+    if (!form.inboundApiKey?.trim() || key !== form.inboundApiKey.trim())
+      return jsonResponse({ error: "Invalid API key" }, 401);
+    const id = parts[2];
+    const [row] = await db
+      .select()
+      .from(bookingSubmissions)
+      .where(and(eq(bookingSubmissions.id, id), eq(bookingSubmissions.formId, form.id)))
+      .limit(1);
+    if (!row) return jsonResponse({ error: "Registration not found" }, 404);
+    if (request.method === "GET" && parts.length === 3)
+      return jsonResponse({
+        submissionId: row.id,
+        bookingCode: row.bookingCode,
+        status: row.status,
+        entryId: row.status === "confirmed" ? row.confirmedSerial : null,
+      });
+    if (request.method === "POST" && parts[3] === "status" && parts.length === 4) {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return jsonResponse({ error: "Invalid JSON" }, 400);
+      }
+      const status = body?.["status"];
+      if (status !== "confirmed" && status !== "pending" && status !== "cancelled")
+        return jsonResponse({ error: "Invalid status" }, 400);
+      return jsonResponse(await changeBookingStatus(db, form, id, status));
+    }
+    return jsonResponse({ error: "Method or route not allowed" }, 405);
   }
 
   // GET /api/public/forms/:slug — fetch form configuration for external subdomain/frontend
