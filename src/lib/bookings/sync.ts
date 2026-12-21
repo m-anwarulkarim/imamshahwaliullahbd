@@ -78,7 +78,7 @@ export function buildSanitizedPartnerPayload(
     | "notes"
     | "source"
     | "createdAt"
-  >
+  >,
 ) {
   const loc = parseLocationParts(submission.address);
   return {
@@ -119,7 +119,7 @@ export async function dispatchPartnerWebhook(
   db: DrizzleD1Database<Record<string, unknown>>,
   form: BookingForm,
   submission: BookingSubmission,
-  options?: { force?: boolean }
+  options?: { force?: boolean },
 ): Promise<{ status: "sent" | "failed" | "not_configured" | "skipped_inbound"; error?: string }> {
   // Prevent infinite loop: do not echo back submissions that came from a partner site unless forced
   if (!options?.force && submission.source === "partner") {
@@ -179,5 +179,57 @@ export async function dispatchPartnerWebhook(
       .set({ webhookStatus: "failed", webhookError: errMsg.slice(0, 250) })
       .where(eq(bookingSubmissions.id, submission.id));
     return { status: "failed", error: errMsg };
+  }
+}
+
+/** Notify partner sites after the canonical site assigns or changes a registration status. */
+export async function dispatchPartnerStatusWebhook(
+  form: BookingForm,
+  submission: Pick<
+    BookingSubmission,
+    "id" | "bookingCode" | "confirmedSerial" | "fullName" | "phone" | "source"
+  >,
+  status: "pending" | "confirmed" | "cancelled",
+): Promise<{ status: "sent" | "failed" | "not_configured"; error?: string }> {
+  const webhookUrl = form.webhookUrl?.trim();
+  if (!webhookUrl) return { status: "not_configured" };
+  const payload = {
+    event: "booking.status_updated",
+    source: "imamshahwaliullahbd",
+    formSlug: form.slug,
+    formTitle: form.title,
+    submissionId: submission.id,
+    bookingCode: submission.bookingCode,
+    status,
+    entryId: status === "confirmed" ? submission.confirmedSerial : null,
+    participant: { fullName: submission.fullName, phone: submission.phone },
+    updatedAt: new Date().toISOString(),
+  };
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-ISWDRI-Event": "booking.status_updated",
+    "X-ISWDRI-Source": "imamshahwaliullahbd",
+  };
+  if (form.webhookSecret?.trim()) {
+    headers["X-Webhook-Secret"] = form.webhookSecret.trim();
+    headers["Authorization"] = `Bearer ${form.webhookSecret.trim()}`;
+  }
+  try {
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      return { status: "failed", error: `HTTP ${response.status}: ${detail.slice(0, 200)}` };
+    }
+    return { status: "sent" };
+  } catch (error) {
+    return {
+      status: "failed",
+      error: error instanceof Error ? error.message.slice(0, 250) : String(error),
+    };
   }
 }

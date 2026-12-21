@@ -11,7 +11,7 @@ import {
   type AdminBookingFormRow,
   type AdminBookingSubmissionRow,
 } from "./types";
-import { dispatchPartnerWebhook } from "./sync";
+import { dispatchPartnerStatusWebhook, dispatchPartnerWebhook } from "./sync";
 import { generateNextSerialCode } from "./public";
 import {
   checkSmsBalance,
@@ -230,6 +230,9 @@ export const adminListBookingSubmissions = createServerFn({ method: "GET" })
         confirmedSerial: bookingSubmissions.confirmedSerial,
         status: bookingSubmissions.status,
         fullName: bookingSubmissions.fullName,
+        phone: bookingSubmissions.phone,
+        bookingCode: bookingSubmissions.bookingCode,
+        fullName: bookingSubmissions.fullName,
         fatherName: bookingSubmissions.fatherName,
         phone: bookingSubmissions.phone,
         email: bookingSubmissions.email,
@@ -322,6 +325,32 @@ export const adminUpdateBookingSubmission = createServerFn({ method: "POST" })
       })
       .where(eq(bookingSubmissions.id, data.id));
 
+    let partnerSync: "sent" | "failed" | "not_configured" = "not_configured";
+    if (current.status !== data.status) {
+      const [form] = await db
+        .select()
+        .from(bookingForms)
+        .where(eq(bookingForms.id, current.formId))
+        .limit(1);
+      if (form) {
+        const sync = await dispatchPartnerStatusWebhook(
+          form,
+          {
+            id: current.id,
+            bookingCode: current.bookingCode,
+            confirmedSerial: nextConfirmedSerial,
+            fullName: current.fullName,
+            phone: current.phone,
+            source: "website",
+          },
+          data.status,
+        );
+        partnerSync = sync.status;
+        if (sync.status === "failed")
+          console.error("Partner booking status sync failed", sync.error);
+      }
+    }
+
     if (current.status !== data.status) {
       try {
         await sendStatusSms(data.id, data.status);
@@ -330,7 +359,7 @@ export const adminUpdateBookingSubmission = createServerFn({ method: "POST" })
       }
     }
 
-    return { success: true, confirmedSerial: nextConfirmedSerial };
+    return { success: true, confirmedSerial: nextConfirmedSerial, partnerSync };
   });
 
 export const adminGetBookingSmsSettings = createServerFn({ method: "GET" })

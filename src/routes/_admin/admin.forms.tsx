@@ -344,13 +344,13 @@ function AdminBookingFormsPage() {
                         "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
                         form.isActive
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-slate-100 text-slate-600 border border-slate-200"
+                          : "bg-slate-100 text-slate-600 border border-slate-200",
                       )}
                     >
                       <span
                         className={cn(
                           "h-1.5 w-1.5 rounded-full",
-                          form.isActive ? "bg-emerald-500" : "bg-slate-400"
+                          form.isActive ? "bg-emerald-500" : "bg-slate-400",
                         )}
                       />
                       {form.isActive ? "চালু (Active)" : "বন্ধ (Closed)"}
@@ -436,11 +436,7 @@ function AdminBookingFormsPage() {
                     </Button>
 
                     <Button asChild size="sm" variant="outline" className="rounded-xl h-8 text-xs">
-                      <a
-                        href={`/register/${form.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                      <a href={`/register/${form.slug}`} target="_blank" rel="noopener noreferrer">
                         <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
                         প্রিভিউ
                       </a>
@@ -487,7 +483,7 @@ function AdminBookingFormsPage() {
                       onClick={() => {
                         if (
                           window.confirm(
-                            `আপনি কি নিশ্চিত "${form.title}" ফর্মটি এবং এর অধীনে থাকা সকল বুকিং মুছে ফেলতে চান?`
+                            `আপনি কি নিশ্চিত "${form.title}" ফর্মটি এবং এর অধীনে থাকা সকল বুকিং মুছে ফেলতে চান?`,
                           )
                         ) {
                           deleteMutation.mutate(form.id);
@@ -593,10 +589,10 @@ function AdminBookingFormsPage() {
                 <Textarea
                   rows={4}
                   value={formState.eligibilityText}
-                  onChange={(e) =>
-                    setFormState({ ...formState, eligibilityText: e.target.value })
+                  onChange={(e) => setFormState({ ...formState, eligibilityText: e.target.value })}
+                  placeholder={
+                    "কওমি মাদরাসা থেকে দাওরায়ে হাদিস সম্পন্ন...\nবিভিন্ন বিশ্ববিদ্যালয়ের শিক্ষার্থী..."
                   }
-                  placeholder={"কওমি মাদরাসা থেকে দাওরায়ে হাদিস সম্পন্ন...\nবিভিন্ন বিশ্ববিদ্যালয়ের শিক্ষার্থী..."}
                 />
               </div>
 
@@ -629,9 +625,7 @@ function AdminBookingFormsPage() {
                   <Label className="text-xs">পেমেন্ট মাধ্যম</Label>
                   <Input
                     value={formState.paymentMethod}
-                    onChange={(e) =>
-                      setFormState({ ...formState, paymentMethod: e.target.value })
-                    }
+                    onChange={(e) => setFormState({ ...formState, paymentMethod: e.target.value })}
                     placeholder="বিকাশ (bKash)"
                   />
                 </div>
@@ -639,9 +633,7 @@ function AdminBookingFormsPage() {
                   <Label className="text-xs">পেমেন্ট নাম্বার</Label>
                   <Input
                     value={formState.paymentNumber}
-                    onChange={(e) =>
-                      setFormState({ ...formState, paymentNumber: e.target.value })
-                    }
+                    onChange={(e) => setFormState({ ...formState, paymentNumber: e.target.value })}
                     placeholder="01774392665"
                     className="font-mono"
                   />
@@ -662,9 +654,7 @@ function AdminBookingFormsPage() {
                   <Label className="text-xs">পেমেন্ট TrxID / নাম্বার বাধ্যতামূলক</Label>
                   <Switch
                     checked={formState.requirePaymentProof}
-                    onCheckedChange={(v) =>
-                      setFormState({ ...formState, requirePaymentProof: v })
-                    }
+                    onCheckedChange={(v) => setFormState({ ...formState, requirePaymentProof: v })}
                   />
                 </div>
               </div>
@@ -750,7 +740,9 @@ function AdminBookingFormsPage() {
               </div>
               <p className="text-[11px] text-indigo-900/75 leading-relaxed">
                 নিচে পার্টনার ওয়েবসাইটের Webhook URL দিলে আমাদের এখান থেকে ডেটা অটো-চলে যাবে।{" "}
-                <strong>পেমেন্ট তথ্য (ফি, বিকাশ নাম্বার, TrxID) কখনোই পার্টনারে পাঠানো হবে না।</strong>
+                <strong>
+                  পেমেন্ট তথ্য (ফি, বিকাশ নাম্বার, TrxID) কখনোই পার্টনারে পাঠানো হবে না।
+                </strong>
               </p>
 
               <div className="space-y-2.5">
@@ -807,11 +799,7 @@ function AdminBookingFormsPage() {
             </div>
 
             <div className="flex justify-end gap-2.5 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDialogOpen(false)}
-              >
+              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                 বাতিল
               </Button>
               <Button
@@ -847,9 +835,7 @@ function AdminBookingFormsPage() {
                     ১. আলাদা সাবডোমেন বা পার্টনার ওয়েবসাইট থেকে আমাদের এখানে ডেটা পাঠানোর API
                   </h4>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-slate-500">
-                      ফর্ম কনফিগ লোড করতে (GET):
-                    </span>
+                    <span className="text-[11px] text-slate-500">ফর্ম কনফিগ লোড করতে (GET):</span>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 rounded-lg bg-white border px-2.5 py-1.5 font-mono text-[11px] break-all">
                         https://seminar.imamshahwaliullahbd.com/api/public/forms/{apiGuideForm.slug}
@@ -861,7 +847,7 @@ function AdminBookingFormsPage() {
                         className="h-7 text-[11px]"
                         onClick={() => {
                           navigator.clipboard.writeText(
-                            `https://seminar.imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}`
+                            `https://seminar.imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}`,
                           );
                           toast.success("URL কপি হয়েছে!");
                         }}
@@ -877,7 +863,8 @@ function AdminBookingFormsPage() {
                     </span>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 rounded-lg bg-white border px-2.5 py-1.5 font-mono text-[11px] break-all">
-                        https://seminar.imamshahwaliullahbd.com/api/public/forms/{apiGuideForm.slug}/submit
+                        https://seminar.imamshahwaliullahbd.com/api/public/forms/{apiGuideForm.slug}
+                        /submit
                       </code>
                       <Button
                         type="button"
@@ -886,7 +873,7 @@ function AdminBookingFormsPage() {
                         className="h-7 text-[11px]"
                         onClick={() => {
                           navigator.clipboard.writeText(
-                            `https://seminar.imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}/submit`
+                            `https://seminar.imamshahwaliullahbd.com/api/public/forms/${apiGuideForm.slug}/submit`,
                           );
                           toast.success("Submit URL কপি হয়েছে!");
                         }}
@@ -908,7 +895,7 @@ function AdminBookingFormsPage() {
                   )}
 
                   <pre className="rounded-lg bg-slate-900 text-slate-100 p-3 overflow-x-auto text-[11px] leading-relaxed">
-{`POST /api/public/forms/${apiGuideForm.slug}/submit
+                    {`POST /api/public/forms/${apiGuideForm.slug}/submit
 Content-Type: application/json
 X-Source: subdomain   // অথবা পার্টনার সাইট হলে: partner
 
@@ -936,11 +923,14 @@ X-Source: subdomain   // অথবা পার্টনার সাইট হ�
                   </h4>
                   <p className="text-[11px] text-emerald-900/80">
                     আমাদের ওয়েবসাইট বা সাবডোমেন থেকে কেউ ফর্ম পূরণ করলে আপনার সেট করা{" "}
-                    <strong>Webhook URL</strong>-এ নিচের ফরম্যাটে ডেটা অটো-পাঠানো হবে।{" "}
-                    <strong>কোনো পেমেন্ট তথ্য (ফি, বিকাশ নাম্বার, TrxID) পাঠানো হবে না।</strong>
+                    <strong>Webhook URL</strong>-এ নিচের ফরম্যাটে ডেটা অটো-পাঠানো হবে। কনফার্ম/বাতিল
+                    হলে একই URL-এ <code>booking.status_updated</code> ইভেন্ট যাবে। কনফার্মের সময়
+                    তৈরি
+                    <code> entryId</code> পার্টনার সাইটে একই সিরিয়াল দেখাতে ব্যবহার করুন। কোনো
+                    পেমেন্ট তথ্য পাঠানো হবে না।
                   </p>
                   <pre className="rounded-lg bg-slate-900 text-slate-100 p-3 overflow-x-auto text-[11px] leading-relaxed">
-{`{
+                    {`{
   "event": "booking.created",
   "source": "imamshahwaliullahbd",
   "formSlug": "${apiGuideForm.slug}",
@@ -961,6 +951,28 @@ X-Source: subdomain   // অথবা পার্টনার সাইট হ�
   "createdAt": "2026-12-08T..."
 }`}
                   </pre>
+                  <h5 className="font-semibold text-emerald-950">স্ট্যাটাস ও এন্ট্রি আইডি আপডেট</h5>
+                  <pre className="rounded-lg bg-slate-900 p-3 text-[11px] leading-relaxed text-slate-100 overflow-x-auto">
+                    {`{
+  "event": "booking.status_updated",
+  "source": "imamshahwaliullahbd",
+  "formSlug": "${apiGuideForm.slug}",
+  "submissionId": "...",
+  "bookingCode": "...",
+  "status": "confirmed",
+  "entryId": "0004",
+  "participant": { "fullName": "...", "phone": "017XXXXXXXX" },
+  "updatedAt": "2026-12-20T...Z"
+}`}
+                  </pre>
+                  <p className="text-[11px] text-emerald-900/80">
+                    পার্টনার backend-এ <code>event</code> দেখে event আলাদা করুন।{" "}
+                    <code>booking.created</code> এ নিবন্ধন যোগ/আপডেট করুন;
+                    <code> booking.status_updated</code> এ <code>submissionId</code> দিয়ে সেই
+                    নিবন্ধন খুঁজে status এবং <code>entryId</code> সংরক্ষণ করুন। একই ইভেন্ট retry হতে
+                    পারে, তাই <code>submissionId</code> দিয়ে upsert করুন। কনফার্মড সিরিয়াল আপনার
+                    সাইটে form অনুযায়ী তৈরি হয়; পার্টনার সাইটে নতুন সিরিয়াল তৈরি করবেন না।
+                  </p>
                 </div>
               </div>
             </>
