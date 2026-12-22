@@ -23,12 +23,14 @@ import {
   Download,
   Search,
   MessageSquareText,
+  UserCheck,
 } from "lucide-react";
 import { adminHead } from "@/lib/admin-ui";
 import { RecordList } from "@/components/admin/RecordList";
 import {
   adminListBookingForms,
   adminListBookingSubmissions,
+  adminUpdateBookingAttendance,
   adminUpdateBookingSubmission,
   adminDeleteBookingSubmission,
   adminImportBookingSubmissions,
@@ -103,6 +105,7 @@ function AdminBookingsPage() {
   const listSubmissionsFn = useServerFn(adminListBookingSubmissions);
   const listFormsFn = useServerFn(adminListBookingForms);
   const updateFn = useServerFn(adminUpdateBookingSubmission);
+  const attendanceFn = useServerFn(adminUpdateBookingAttendance);
   const deleteFn = useServerFn(adminDeleteBookingSubmission);
   const importFn = useServerFn(adminImportBookingSubmissions);
   const smsSettingsFn = useServerFn(adminGetBookingSmsSettings);
@@ -112,7 +115,7 @@ function AdminBookingsPage() {
   const sendSmsFn = useServerFn(adminSendBookingSms);
 
   const [selectedFormId, setSelectedFormId] = useState<string>(initialFormId ?? "all");
-  const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus | "attended">("all");
   const [sourceFilter, setSourceFilter] = useState<"all" | "website" | "partner" | "subdomain">(
     "all",
   );
@@ -186,6 +189,18 @@ function AdminBookingsPage() {
     onError: () => toast.error("আপডেট করা যায়নি"),
   });
 
+  const attendanceMutation = useMutation({
+    mutationFn: (payload: { id: string; attended: boolean }) =>
+      attendanceFn({ data: payload }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["admin", "booking-submissions"] });
+      toast.success(
+        res.attended ? "উপস্থিত (Check-in) চিহ্নিত হয়েছে!" : "উপস্থিতি বাতিল (Undo) করা হয়েছে।",
+      );
+    },
+    onError: () => toast.error("উপস্থিতি আপডেট করা যায়নি"),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { id } }),
     onSuccess: () => {
@@ -215,7 +230,11 @@ function AdminBookingsPage() {
   const allRows = submissionsQ.data ?? [];
   const filteredRows = allRows.filter((row) => {
     if (selectedFormId !== "all" && row.formId !== selectedFormId) return false;
-    if (statusFilter !== "all" && row.status !== statusFilter) return false;
+    if (statusFilter === "attended") {
+      if (!row.attended) return false;
+    } else if (statusFilter !== "all" && row.status !== statusFilter) {
+      return false;
+    }
     if (sourceFilter !== "all" && (row.source ?? "website") !== sourceFilter) return false;
     return true;
   });
@@ -233,6 +252,9 @@ function AdminBookingsPage() {
   ).length;
   const confirmedCount = allRows.filter(
     (r) => (selectedFormId === "all" || r.formId === selectedFormId) && r.status === "confirmed",
+  ).length;
+  const attendedCount = allRows.filter(
+    (r) => (selectedFormId === "all" || r.formId === selectedFormId) && Boolean(r.attended),
   ).length;
   const confirmedRevenue = allRows
     .filter(
@@ -334,7 +356,7 @@ function AdminBookingsPage() {
       </select>
 
       <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
-        {(["all", "pending", "confirmed", "cancelled"] as const).map((st) => (
+        {(["all", "pending", "confirmed", "cancelled", "attended"] as const).map((st) => (
           <button
             key={st}
             type="button"
@@ -342,7 +364,9 @@ function AdminBookingsPage() {
             className={cn(
               "px-2.5 py-1 rounded-md font-medium transition-colors",
               statusFilter === st
-                ? "bg-white text-[#5542F6] shadow-2xs"
+                ? st === "attended"
+                  ? "bg-teal-600 text-white shadow-2xs"
+                  : "bg-white text-[#5542F6] shadow-2xs"
                 : "text-slate-600 hover:text-slate-900",
             )}
           >
@@ -352,7 +376,9 @@ function AdminBookingsPage() {
                 ? "পেন্ডিং"
                 : st === "confirmed"
                   ? "কনফার্মড"
-                  : "বাতিল"}
+                  : st === "cancelled"
+                    ? "বাতিল"
+                    : `উপস্থিত (${attendedCount})`}
           </button>
         ))}
       </div>
@@ -426,7 +452,7 @@ function AdminBookingsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500">পেন্ডিং যাচাই</p>
@@ -443,6 +469,15 @@ function AdminBookingsPage() {
           </div>
           <div className="h-10 w-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
             <CheckCircle2 className="h-5 w-5" />
+          </div>
+        </div>
+        <div className="rounded-2xl border border-teal-200/80 bg-white p-4 shadow-xs flex items-center justify-between">
+          <div>
+            <p className="text-xs font-medium text-teal-700">উপস্থিত (Check-in)</p>
+            <p className="text-2xl font-bold text-teal-600 mt-1">{attendedCount}</p>
+          </div>
+          <div className="h-10 w-10 rounded-xl bg-teal-50 flex items-center justify-center text-teal-600">
+            <UserCheck className="h-5 w-5" />
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex items-center justify-between">
@@ -525,6 +560,12 @@ function AdminBookingsPage() {
                           >
                             {badge.label}
                           </span>
+                          {r.attended && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700">
+                              <UserCheck className="h-2.5 w-2.5" />
+                              উপস্থিত
+                            </span>
+                          )}
                         </div>
                         <p className="font-bold text-slate-900 text-sm truncate mt-0.5">
                           {r.fullName}
@@ -582,6 +623,24 @@ function AdminBookingsPage() {
                         <Eye className="mr-1.5 h-3.5 w-3.5" />
                         বিস্তারিত দেখুন
                       </Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant={r.attended ? "default" : "outline"}
+                      className={cn(
+                        "h-9 w-9 rounded-xl shrink-0",
+                        r.attended
+                          ? "bg-teal-600 text-white hover:bg-teal-700"
+                          : "text-teal-700 border-teal-200 hover:bg-teal-50",
+                      )}
+                      disabled={attendanceMutation.isPending}
+                      onClick={() =>
+                        attendanceMutation.mutate({ id: r.id, attended: !r.attended })
+                      }
+                      title={r.attended ? "উপস্থিতি বাতিল করুন" : "উপস্থিত মার্ক করুন"}
+                    >
+                      <UserCheck className="h-3.5 w-3.5" />
                     </Button>
                     {r.status !== "confirmed" && (
                       <Button
@@ -777,14 +836,22 @@ function AdminBookingsPage() {
                 const badge =
                   STATUS_BADGE[(r.status as BookingStatus) ?? "pending"] ?? STATUS_BADGE.pending;
                 return (
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                      badge.className,
+                  <div className="flex flex-col items-start gap-1">
+                    <span
+                      className={cn(
+                        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                        badge.className,
+                      )}
+                    >
+                      {badge.label}
+                    </span>
+                    {r.attended && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10.5px] font-semibold text-teal-700">
+                        <UserCheck className="h-3 w-3" />
+                        উপস্থিত
+                      </span>
                     )}
-                  >
-                    {badge.label}
-                  </span>
+                  </div>
                 );
               },
             },
@@ -802,6 +869,23 @@ function AdminBookingsPage() {
                       <Eye className="h-3.5 w-3.5 mr-1" />
                       ভিউ
                     </Link>
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant={r.attended ? "default" : "outline"}
+                    className={cn(
+                      "h-7 w-7",
+                      r.attended
+                        ? "bg-teal-600 text-white hover:bg-teal-700"
+                        : "text-teal-700 border-teal-200 hover:bg-teal-50",
+                    )}
+                    disabled={attendanceMutation.isPending}
+                    onClick={() =>
+                      attendanceMutation.mutate({ id: r.id, attended: !r.attended })
+                    }
+                    title={r.attended ? "উপস্থিতি বাতিল করুন" : "উপস্থিত মার্ক করুন"}
+                  >
+                    <UserCheck className="h-3.5 w-3.5" />
                   </Button>
                   {r.status !== "confirmed" && (
                     <Button
