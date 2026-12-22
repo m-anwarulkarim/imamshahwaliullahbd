@@ -115,7 +115,7 @@ function AdminBookingsPage() {
   const sendSmsFn = useServerFn(adminSendBookingSms);
 
   const [selectedFormId, setSelectedFormId] = useState<string>(initialFormId ?? "all");
-  const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus | "attended">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus | "attended">("pending");
   const [sourceFilter, setSourceFilter] = useState<"all" | "website" | "partner" | "subdomain">(
     "all",
   );
@@ -356,7 +356,7 @@ function AdminBookingsPage() {
       </select>
 
       <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
-        {(["all", "pending", "confirmed", "cancelled", "attended"] as const).map((st) => (
+        {(["pending", "confirmed", "attended", "cancelled", "all"] as const).map((st) => (
           <button
             key={st}
             type="button"
