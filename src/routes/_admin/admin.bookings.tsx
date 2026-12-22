@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,6 +24,8 @@ import {
   Search,
   MessageSquareText,
   UserCheck,
+  X,
+  ExternalLink,
 } from "lucide-react";
 import { adminHead } from "@/lib/admin-ui";
 import { RecordList } from "@/components/admin/RecordList";
@@ -121,7 +123,17 @@ function AdminBookingsPage() {
   );
   const [mobileSearch, setMobileSearch] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
   const [smsOpen, setSmsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!previewImage) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewImage(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewImage]);
   const [smsConfig, setSmsConfig] = useState({
     enabled: false,
     hasToken: false,
@@ -531,11 +543,23 @@ function AdminBookingsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       {r.photoUrl ? (
-                        <img
-                          src={r.photoUrl}
-                          alt={r.fullName}
-                          className="h-11 w-11 rounded-full object-cover border border-slate-200 shrink-0"
-                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewImage({
+                              url: r.photoUrl!,
+                              title: `${r.fullName} — সেলফি ছবি`,
+                            })
+                          }
+                          className="shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-[#5542F6]"
+                          title="বড় করে দেখুন"
+                        >
+                          <img
+                            src={r.photoUrl}
+                            alt={r.fullName}
+                            className="h-11 w-11 rounded-full object-cover border border-slate-200 hover:opacity-90 transition-opacity"
+                          />
+                        </button>
                       ) : (
                         <div className="h-11 w-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-bold shrink-0">
                           {r.fullName.slice(0, 1)}
@@ -735,11 +759,23 @@ function AdminBookingsPage() {
               render: (r) => (
                 <div className="flex items-start gap-2.5 min-w-[190px]">
                   {r.photoUrl ? (
-                    <img
-                      src={r.photoUrl}
-                      alt={r.fullName}
-                      className="h-9 w-9 rounded-full object-cover border border-slate-200 shrink-0 mt-0.5"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({
+                          url: r.photoUrl!,
+                          title: `${r.fullName} — সেলফি ছবি`,
+                        })
+                      }
+                      className="shrink-0 mt-0.5 rounded-full focus:outline-none focus:ring-2 focus:ring-[#5542F6]"
+                      title="বড় করে দেখুন"
+                    >
+                      <img
+                        src={r.photoUrl}
+                        alt={r.fullName}
+                        className="h-9 w-9 rounded-full object-cover border border-slate-200 hover:scale-105 transition-transform"
+                      />
+                    </button>
                   ) : (
                     <div className="h-9 w-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                       {r.fullName.slice(0, 1)}
@@ -1326,6 +1362,52 @@ function AdminBookingsPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* In-Page Image Preview Lightbox */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-6 backdrop-blur-xs"
+          onClick={() => setPreviewImage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewImage.title}
+        >
+          <div
+            className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-2xl border border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 text-white">
+              <p className="truncate text-sm font-semibold">{previewImage.title}</p>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={previewImage.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/20 transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  নতুন ট্যাব
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewImage(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+                  aria-label="Close preview"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-1 items-center justify-center overflow-auto bg-black/40 p-3 sm:p-5">
+              <img
+                src={previewImage.url}
+                alt={previewImage.title}
+                className="max-h-[78vh] w-auto max-w-full rounded-xl object-contain shadow-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

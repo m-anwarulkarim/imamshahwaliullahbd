@@ -21,7 +21,9 @@ import {
   Send,
   Trash2,
   User,
+  X,
   XCircle,
+  ZoomIn,
 } from "lucide-react";
 import { adminHead } from "@/lib/admin-ui";
 import {
@@ -72,6 +74,16 @@ function AdminBookingDetailPage() {
   const [editStatus, setEditStatus] = useState<BookingStatus>("pending");
   const [editNotes, setEditNotes] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
+
+  useEffect(() => {
+    if (!previewImage) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewImage(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewImage]);
 
   const detailQ = useQuery({
     queryKey: ["admin", "booking-submission", submissionId],
@@ -267,13 +279,23 @@ function AdminBookingDetailPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5 min-w-0">
             {row.photoUrl ? (
-              <a href={row.photoUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  setPreviewImage({ url: row.photoUrl!, title: `${row.fullName} — সেলফি ছবি` })
+                }
+                className="shrink-0 group relative rounded-2xl overflow-hidden focus:outline-none focus:ring-2 focus:ring-[#5542F6]"
+                title="বড় করে দেখুন"
+              >
                 <img
                   src={row.photoUrl}
                   alt={row.fullName}
-                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 border-slate-200 shadow-xs"
+                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border-2 border-slate-200 shadow-xs transition-transform group-hover:scale-105"
                 />
-              </a>
+                <span className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/35 transition-colors">
+                  <ZoomIn className="h-5 w-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                </span>
+              </button>
             ) : (
               <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center text-2xl font-bold shrink-0">
                 {row.fullName.slice(0, 1)}
@@ -531,26 +553,34 @@ function AdminBookingDetailPage() {
                 {row.photoUrl && (
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-slate-600">সেলফি ছবি</p>
-                    <a
-                      href={row.photoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 hover:opacity-95 transition-opacity"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({ url: row.photoUrl!, title: `${row.fullName} — সেলফি ছবি` })
+                      }
+                      className="group relative block w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#5542F6]"
                     >
                       <img
                         src={row.photoUrl}
                         alt="Selfie"
-                        className="w-full h-56 object-cover"
+                        className="w-full h-56 object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                       />
-                    </a>
-                    <a
-                      href={row.photoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/30 transition-colors">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                          <ZoomIn className="h-3.5 w-3.5" />
+                          বড় করে দেখুন
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({ url: row.photoUrl!, title: `${row.fullName} — সেলফি ছবি` })
+                      }
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#5542F6] hover:underline"
                     >
-                      ফুল সাইজ দেখুন <ExternalLink className="h-3 w-3" />
-                    </a>
+                      ফুল সাইজ প্রিভিউ <ZoomIn className="h-3 w-3" />
+                    </button>
                   </div>
                 )}
 
@@ -559,26 +589,40 @@ function AdminBookingDetailPage() {
                     <p className="text-xs font-semibold text-slate-600">
                       {row.idType === "nid" ? "ভোটার আইডি (NID)" : "স্টুডেন্ট আইডি কার্ড"}
                     </p>
-                    <a
-                      href={row.idCardUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 hover:opacity-95 transition-opacity"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({
+                          url: row.idCardUrl!,
+                          title: `${row.fullName} — ${row.idType === "nid" ? "ভোটার আইডি (NID)" : "স্টুডেন্ট আইডি কার্ড"}`,
+                        })
+                      }
+                      className="group relative block w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#5542F6]"
                     >
                       <img
                         src={row.idCardUrl}
                         alt="ID Card"
-                        className="w-full h-56 object-cover"
+                        className="w-full h-56 object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                       />
-                    </a>
-                    <a
-                      href={row.idCardUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/30 transition-colors">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                          <ZoomIn className="h-3.5 w-3.5" />
+                          বড় করে দেখুন
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewImage({
+                          url: row.idCardUrl!,
+                          title: `${row.fullName} — ${row.idType === "nid" ? "ভোটার আইডি (NID)" : "স্টুডেন্ট আইডি কার্ড"}`,
+                        })
+                      }
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#5542F6] hover:underline"
                     >
-                      ফুল সাইজ দেখুন <ExternalLink className="h-3 w-3" />
-                    </a>
+                      ফুল সাইজ প্রিভিউ <ZoomIn className="h-3 w-3" />
+                    </button>
                   </div>
                 )}
               </div>
@@ -692,6 +736,52 @@ function AdminBookingDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* In-Page Image Preview Lightbox */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-6 backdrop-blur-xs print:hidden"
+          onClick={() => setPreviewImage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewImage.title}
+        >
+          <div
+            className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-2xl border border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 text-white">
+              <p className="truncate text-sm font-semibold">{previewImage.title}</p>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={previewImage.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/20 transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  নতুন ট্যাব
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewImage(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+                  aria-label="Close preview"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-1 items-center justify-center overflow-auto bg-black/40 p-3 sm:p-5">
+              <img
+                src={previewImage.url}
+                alt={previewImage.title}
+                className="max-h-[78vh] w-auto max-w-full rounded-xl object-contain shadow-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
