@@ -22,6 +22,7 @@ export interface ExportBookingRecord {
   "সেন্ডার নাম্বার": string;
   "TrxID": string;
   "স্ট্যাটাস": string;
+  "উপস্থিতি": string;
   "পার্টনার সিঙ্ক": string;
   "এডমিন নোট": string;
   "তারিখ": string;
@@ -60,6 +61,7 @@ export function mapBookingToExportRow(r: AdminBookingSubmissionRow): ExportBooki
     "সেন্ডার নাম্বার": r.senderNumber ?? "",
     "TrxID": r.transactionId ?? "",
     "স্ট্যাটাস": r.status,
+    "উপস্থিতি": r.attended ? "উপস্থিত" : "",
     "পার্টনার সিঙ্ক": r.webhookStatus ?? "",
     "এডমিন নোট": r.adminNotes ?? "",
     "তারিখ": r.createdAt ? new Date(r.createdAt).toLocaleString("en-GB") : "",

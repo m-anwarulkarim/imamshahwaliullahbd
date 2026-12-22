@@ -13,6 +13,7 @@ import {
 } from "./types";
 import { dispatchPartnerWebhook } from "./sync";
 import { changeBookingStatus } from "./status";
+import { changeBookingAttendance } from "./attendance";
 import { generateNextSerialCode } from "./public";
 import {
   checkSmsBalance,
@@ -230,6 +231,9 @@ export const adminListBookingSubmissions = createServerFn({ method: "GET" })
         bookingCode: bookingSubmissions.bookingCode,
         confirmedSerial: bookingSubmissions.confirmedSerial,
         status: bookingSubmissions.status,
+        attended: bookingSubmissions.attended,
+        attendedAt: bookingSubmissions.attendedAt,
+        checkedInBy: bookingSubmissions.checkedInBy,
         fullName: bookingSubmissions.fullName,
         fatherName: bookingSubmissions.fatherName,
         phone: bookingSubmissions.phone,
@@ -260,11 +264,47 @@ export const adminListBookingSubmissions = createServerFn({ method: "GET" })
       .leftJoin(bookingForms, eq(bookingSubmissions.formId, bookingForms.id))
       .orderBy(desc(bookingSubmissions.createdAt), desc(bookingSubmissions.id));
 
-    return rows.map((r) => ({
-      ...r,
-      formTitle: r.formTitle ?? "Unknown Form",
-      formSlug: r.formSlug ?? "",
-    }));
+    return rows
+      .map((r) => ({
+        ...r,
+        formTitle: r.formTitle ?? "Unknown Form",
+        formSlug: r.formSlug ?? "",
+      }))
+      .sort((a, b) => {
+        // R6: Confirmed registrations first ordered numerically by entryId, then rest by createdAt desc
+        const aConfirmed = a.status === "confirmed" && a.confirmedSerial ? 0 : 1;
+        const bConfirmed = b.status === "confirmed" && b.confirmedSerial ? 0 : 1;
+        if (aConfirmed !== bConfirmed) return aConfirmed - bConfirmed;
+        if (aConfirmed === 0 && bConfirmed === 0) {
+          return Number(a.confirmedSerial) - Number(b.confirmedSerial);
+        }
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+  });
+
+export const adminUpdateBookingAttendance = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ id: z.string().min(1), attended: z.boolean() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await verifyAdmin(context.userId);
+    const db = getDb();
+    const [current] = await db
+      .select({ id: bookingSubmissions.id, formId: bookingSubmissions.formId })
+      .from(bookingSubmissions)
+      .where(eq(bookingSubmissions.id, data.id))
+      .limit(1);
+    if (!current) throw new Error("নিবন্ধন খুঁজে পাওয়া যায়নি।");
+    const [form] = await db
+      .select()
+      .from(bookingForms)
+      .where(eq(bookingForms.id, current.formId))
+      .limit(1);
+    if (!form) throw new Error("ফর্ম পাওয়া যায়নি।");
+    return changeBookingAttendance(db, form, data.id, data.attended, {
+      checkedInBy: "iswdri",
+    });
   });
 
 export const adminUpdateBookingSubmission = createServerFn({ method: "POST" })
@@ -446,6 +486,9 @@ export const adminGetBookingSubmission = createServerFn({ method: "GET" })
         webhookStatus: bookingSubmissions.webhookStatus,
         webhookError: bookingSubmissions.webhookError,
         status: bookingSubmissions.status,
+        attended: bookingSubmissions.attended,
+        attendedAt: bookingSubmissions.attendedAt,
+        checkedInBy: bookingSubmissions.checkedInBy,
         adminNotes: bookingSubmissions.adminNotes,
         createdAt: bookingSubmissions.createdAt,
         formTitle: bookingForms.title,

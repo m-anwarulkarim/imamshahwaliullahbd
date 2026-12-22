@@ -69,6 +69,9 @@ export const bookingSubmissions = sqliteTable("booking_submissions", {
   webhookStatus: text("webhook_status").default("not_configured").notNull(),
   webhookError: text("webhook_error"),
   status: text("status").default("pending").notNull(),
+  attended: integer("attended", { mode: "boolean" }).default(false).notNull(),
+  attendedAt: integer("attended_at", { mode: "timestamp" }),
+  checkedInBy: text("checked_in_by"),
   adminNotes: text("admin_notes"),
   createdAt: integer("created_at", { mode: "timestamp" })
     .$defaultFn(() => new Date())

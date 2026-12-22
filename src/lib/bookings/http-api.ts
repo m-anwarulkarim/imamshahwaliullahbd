@@ -8,6 +8,7 @@ import { generateNextSerialCode } from "./public";
 import { dispatchPartnerWebhook } from "./sync";
 import { sendStatusSms } from "./sms";
 import { changeBookingStatus } from "./status";
+import { changeBookingAttendance } from "./attendance";
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -110,6 +111,8 @@ export async function handlePublicFormsApiRequest(
         bookingCode: row.bookingCode,
         status: row.status,
         entryId: row.status === "confirmed" ? row.confirmedSerial : null,
+        attended: Boolean(row.attended),
+        attendedAt: row.attendedAt instanceof Date ? row.attendedAt.toISOString() : null,
       });
     if (request.method === "POST" && parts[3] === "status" && parts.length === 4) {
       let body: Record<string, unknown>;
@@ -122,6 +125,24 @@ export async function handlePublicFormsApiRequest(
       if (status !== "confirmed" && status !== "pending" && status !== "cancelled")
         return jsonResponse({ error: "Invalid status" }, 400);
       return jsonResponse(await changeBookingStatus(db, form, id, status, undefined, { actor: "partner" }));
+    }
+    if (request.method === "POST" && parts[3] === "attendance" && parts.length === 4) {
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return jsonResponse({ error: "Invalid JSON" }, 400);
+      }
+      const attended = body?.["attended"];
+      if (typeof attended !== "boolean")
+        return jsonResponse({ error: "attended must be a boolean" }, 400);
+      const attendedAt = typeof body?.["attendedAt"] === "string" ? body["attendedAt"] : null;
+      return jsonResponse(
+        await changeBookingAttendance(db, form, id, attended, {
+          attendedAt,
+          checkedInBy: "partner",
+        }),
+      );
     }
     return jsonResponse({ error: "Method or route not allowed" }, 405);
   }

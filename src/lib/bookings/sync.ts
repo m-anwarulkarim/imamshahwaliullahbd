@@ -62,6 +62,7 @@ export function buildSanitizedPartnerPayload(
   form: Pick<BookingForm, "slug" | "title" | "organizer">,
   submission: Pick<
     BookingSubmission,
+    | "id"
     | "bookingCode"
     | "fullName"
     | "fatherName"
@@ -88,6 +89,7 @@ export function buildSanitizedPartnerPayload(
     formSlug: form.slug,
     formTitle: form.title,
     organizer: form.organizer ?? null,
+    submissionId: submission.id,
     bookingCode: submission.bookingCode,
     participant: {
       fullName: submission.fullName,
@@ -203,6 +205,7 @@ export async function dispatchPartnerStatusWebhook(
     bookingCode: submission.bookingCode,
     status,
     entryId: status === "confirmed" ? submission.confirmedSerial : null,
+    confirmedSerial: submission.confirmedSerial ?? null,
     confirmedBy: options?.confirmedBy ?? "iswdri",
     smsSent: options?.smsSent ?? false,
     participant: { fullName: submission.fullName, phone: submission.phone },
@@ -211,6 +214,60 @@ export async function dispatchPartnerStatusWebhook(
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     "X-ISWDRI-Event": "booking.status_updated",
+    "X-ISWDRI-Source": "imamshahwaliullahbd",
+  };
+  if (form.webhookSecret?.trim()) {
+    headers["X-Webhook-Secret"] = form.webhookSecret.trim();
+    headers["Authorization"] = `Bearer ${form.webhookSecret.trim()}`;
+  }
+  try {
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      return { status: "failed", error: `HTTP ${response.status}: ${detail.slice(0, 200)}` };
+    }
+    return { status: "sent" };
+  } catch (error) {
+    return {
+      status: "failed",
+      error: error instanceof Error ? error.message.slice(0, 250) : String(error),
+    };
+  }
+}
+
+/** Notify partner site when auditorium check-in (attendance) changes on ISWDRI. */
+export async function dispatchPartnerAttendanceWebhook(
+  form: BookingForm,
+  submission: Pick<
+    BookingSubmission,
+    "id" | "bookingCode" | "confirmedSerial" | "attended" | "attendedAt" | "checkedInBy"
+  >,
+): Promise<{ status: "sent" | "failed" | "not_configured"; error?: string }> {
+  const webhookUrl = form.webhookUrl?.trim();
+  if (!webhookUrl) return { status: "not_configured" };
+  const payload = {
+    event: "booking.attendance_updated",
+    source: "imamshahwaliullahbd",
+    formSlug: form.slug,
+    submissionId: submission.id,
+    bookingCode: submission.bookingCode,
+    entryId: submission.confirmedSerial ?? null,
+    attended: Boolean(submission.attended),
+    attendedAt:
+      submission.attendedAt instanceof Date
+        ? submission.attendedAt.toISOString()
+        : null,
+    checkedInBy: submission.checkedInBy ?? "iswdri",
+    updatedAt: new Date().toISOString(),
+  };
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-ISWDRI-Event": "booking.attendance_updated",
     "X-ISWDRI-Source": "imamshahwaliullahbd",
   };
   if (form.webhookSecret?.trim()) {

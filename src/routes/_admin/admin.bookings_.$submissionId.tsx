@@ -28,6 +28,7 @@ import {
   adminDeleteBookingSubmission,
   adminGetBookingSubmission,
   adminResendBookingWebhook,
+  adminUpdateBookingAttendance,
   adminUpdateBookingSubmission,
   type BookingStatus,
 } from "@/lib/bookings";
@@ -66,6 +67,7 @@ function AdminBookingDetailPage() {
   const updateFn = useServerFn(adminUpdateBookingSubmission);
   const deleteFn = useServerFn(adminDeleteBookingSubmission);
   const resendFn = useServerFn(adminResendBookingWebhook);
+  const attendanceFn = useServerFn(adminUpdateBookingAttendance);
 
   const [editStatus, setEditStatus] = useState<BookingStatus>("pending");
   const [editNotes, setEditNotes] = useState("");
@@ -127,6 +129,21 @@ function AdminBookingDetailPage() {
       toast.error(err instanceof Error ? err.message : "পার্টনারে পাঠানো যায়নি"),
   });
 
+  const attendanceMutation = useMutation({
+    mutationFn: (payload: { id: string; attended: boolean }) =>
+      attendanceFn({ data: payload }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["admin", "booking-submission", submissionId] });
+      qc.invalidateQueries({ queryKey: ["admin", "booking-submissions"] });
+      if (res.attended) {
+        toast.success("উপস্থিত (Check-in) চিহ্নিত করা হয়েছে!");
+      } else {
+        toast.success("উপস্থিতি বাতিল (Undo) করা হয়েছে।");
+      }
+    },
+    onError: () => toast.error("উপস্থিতি আপডেট করা যায়নি"),
+  });
+
   const copyText = async (text: string, key: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -180,6 +197,28 @@ function AdminBookingDetailPage() {
         </Button>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={row.attended ? "default" : "outline"}
+            className={cn(
+              "rounded-xl",
+              row.attended
+                ? "bg-teal-600 text-white hover:bg-teal-700"
+                : "text-teal-700 border-teal-200 hover:bg-teal-50",
+            )}
+            disabled={attendanceMutation.isPending}
+            onClick={() =>
+              attendanceMutation.mutate({ id: row.id, attended: !row.attended })
+            }
+          >
+            {attendanceMutation.isPending ? (
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <CheckCircle2 className="mr-1.5 h-4 w-4" />
+            )}
+            {row.attended ? "উপস্থিত (Undo)" : "উপস্থিত মার্ক করুন"}
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -264,6 +303,12 @@ function AdminBookingDetailPage() {
                   <Globe className="h-3 w-3" />
                   {sourceLabel}
                 </span>
+                {row.attended && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-700">
+                    <CheckCircle2 className="h-3 w-3" />
+                    উপস্থিত
+                  </span>
+                )}
               </div>
               <h1 className="text-lg sm:text-2xl font-bold text-slate-900 break-words">
                 {row.fullName}
