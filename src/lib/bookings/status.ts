@@ -11,7 +11,9 @@ export async function changeBookingStatus(
   id: string,
   status: "pending" | "confirmed" | "cancelled",
   adminNotes?: string | null,
+  options?: { actor?: "iswdri" | "partner" },
 ) {
+  const actor = options?.actor ?? "iswdri";
   const changed = await db
     .update(bookingSubmissions)
     .set({ status, ...(adminNotes !== undefined ? { adminNotes } : {}) })
@@ -35,18 +37,25 @@ export async function changeBookingStatus(
   if (status === "confirmed" && !row.confirmedSerial)
     throw new Error("Entry serial migration is required");
   let partnerSync: "sent" | "failed" | "not_configured" = "not_configured";
+  let smsSent = false;
   if (changed.length) {
-    const sync = await dispatchPartnerStatusWebhook(form, row, status);
+    // Only the site that triggers the confirmation sends the SMS to avoid duplicates.
+    if (actor === "iswdri") {
+      try {
+        smsSent = await sendStatusSms(id, status);
+      } catch (error) {
+        console.error("Status SMS failed", error);
+      }
+    }
+    const sync = await dispatchPartnerStatusWebhook(form, row, status, {
+      confirmedBy: actor,
+      smsSent,
+    });
     partnerSync = sync.status;
     await db
       .update(bookingSubmissions)
       .set({ webhookStatus: sync.status, webhookError: sync.error ?? null })
       .where(eq(bookingSubmissions.id, id));
-    try {
-      await sendStatusSms(id, status);
-    } catch (error) {
-      console.error("Status SMS failed", error);
-    }
   }
   return {
     success: true,
@@ -55,6 +64,8 @@ export async function changeBookingStatus(
     status: row.status,
     entryId: row.status === "confirmed" ? row.confirmedSerial : null,
     confirmedSerial: row.confirmedSerial,
+    confirmedBy: actor,
+    smsSent,
     partnerSync,
   };
 }

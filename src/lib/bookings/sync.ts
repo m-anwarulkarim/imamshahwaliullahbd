@@ -190,6 +190,7 @@ export async function dispatchPartnerStatusWebhook(
     "id" | "bookingCode" | "confirmedSerial" | "fullName" | "phone" | "source"
   >,
   status: "pending" | "confirmed" | "cancelled",
+  options?: { confirmedBy?: "iswdri" | "partner"; smsSent?: boolean },
 ): Promise<{ status: "sent" | "failed" | "not_configured"; error?: string }> {
   const webhookUrl = form.webhookUrl?.trim();
   if (!webhookUrl) return { status: "not_configured" };
@@ -202,6 +203,8 @@ export async function dispatchPartnerStatusWebhook(
     bookingCode: submission.bookingCode,
     status,
     entryId: status === "confirmed" ? submission.confirmedSerial : null,
+    confirmedBy: options?.confirmedBy ?? "iswdri",
+    smsSent: options?.smsSent ?? false,
     participant: { fullName: submission.fullName, phone: submission.phone },
     updatedAt: new Date().toISOString(),
   };

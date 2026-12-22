@@ -121,7 +121,7 @@ export async function handlePublicFormsApiRequest(
       const status = body?.["status"];
       if (status !== "confirmed" && status !== "pending" && status !== "cancelled")
         return jsonResponse({ error: "Invalid status" }, 400);
-      return jsonResponse(await changeBookingStatus(db, form, id, status));
+      return jsonResponse(await changeBookingStatus(db, form, id, status, undefined, { actor: "partner" }));
     }
     return jsonResponse({ error: "Method or route not allowed" }, 405);
   }

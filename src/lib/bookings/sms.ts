@@ -173,7 +173,7 @@ export async function sendBookingSms(
 export async function sendStatusSms(
   bookingId: string,
   status: "pending" | "confirmed" | "cancelled",
-) {
+): Promise<boolean> {
   const settings = await getSmsSettings();
   if (
     !settings.enabled ||
@@ -183,7 +183,7 @@ export async function sendStatusSms(
       cancelled: settings.onCancelled,
     }[status]
   )
-    return;
+    return false;
   const [row] = await getDb()
     .select({
       name: bookingSubmissions.fullName,
@@ -194,7 +194,7 @@ export async function sendStatusSms(
     .from(bookingSubmissions)
     .where(eq(bookingSubmissions.id, bookingId))
     .limit(1);
-  if (!row) return;
+  if (!row) return false;
   const template = {
     pending: settings.pendingTemplate,
     confirmed: settings.confirmedTemplate,
@@ -206,6 +206,7 @@ export async function sendStatusSms(
     .replaceAll("{booking_code}", row.code)
     .replaceAll("{entry_id}", row.entryId ?? "");
   await sendBookingSms(row.phone, message, status, bookingId);
+  return true;
 }
 export async function listSmsLogs() {
   return getDb().select().from(bookingSmsLogs).orderBy(desc(bookingSmsLogs.createdAt)).limit(100);
