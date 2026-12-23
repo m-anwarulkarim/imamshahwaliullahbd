@@ -414,11 +414,15 @@ function AdminBookingFormsPage() {
                     <div className="flex items-center gap-2 mr-1">
                       <Switch
                         checked={form.isActive}
+                        disabled={toggleMutation.isPending}
                         onCheckedChange={(checked) =>
                           toggleMutation.mutate({ id: form.id, isActive: checked })
                         }
-                        aria-label="Toggle active"
+                        aria-label={`${form.title} নিবন্ধন ${form.isActive ? "বন্ধ" : "চালু"} করুন`}
                       />
+                      <span className="text-xs font-medium text-slate-600">
+                        নিবন্ধন {form.isActive ? "চালু" : "বন্ধ"}
+                      </span>
                     </div>
 
                     <Button

@@ -1291,21 +1291,25 @@ function StandaloneBookingLandingPage() {
               </div>
 
               {isClosed ? (
-                <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
-                  <AlertCircle className="mx-auto mb-2.5 h-8 w-8 text-amber-600" />
-                  <h3 className="font-bold text-amber-900">
+                <div role="status" className="mt-6 rounded-2xl border border-amber-200 bg-gradient-to-b from-amber-50 to-white px-5 py-8 text-center shadow-sm sm:px-8">
+                  <AlertCircle className="mx-auto mb-3 h-9 w-9 text-amber-700" />
+                  <h3 className="text-lg font-bold text-amber-950">
                     {seatsFull
                       ? isEn
                         ? "All Seats Are Full"
                         : "আসন সংখ্যা পূর্ণ হয়ে গেছে"
                       : isEn
-                        ? "Registration Is Currently Closed"
-                        : "নিবন্ধন বর্তমানে বন্ধ রয়েছে"}
+                        ? "Registration Is Paused for Now"
+                        : "আপাতত নতুন নিবন্ধন নেওয়া হচ্ছে না"}
                   </h3>
-                  <p className="mt-1 text-sm text-amber-800/80">
-                    {isEn
-                      ? "New submissions are no longer being accepted for this event."
-                      : "এই প্রোগ্রামের জন্য নতুন নিবন্ধন গ্রহণ বর্তমানে বন্ধ আছে।"}
+                  <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-amber-950/80">
+                    {seatsFull
+                      ? isEn
+                        ? "Thank you for your interest. All available places have been filled."
+                        : "আগ্রহের জন্য আন্তরিক ধন্যবাদ। এই আয়োজনের সব আসন পূর্ণ হয়ে গেছে।"
+                      : isEn
+                        ? "We are not accepting new participants for this seminar at the moment. Thank you for your interest and support. If registration reopens, this page will be updated."
+                        : "এই সেমিনারের জন্য আপাতত নতুন অংশগ্রহণকারী নেওয়া হচ্ছে না। আগ্রহ ও সহযোগিতার জন্য আন্তরিক ধন্যবাদ। নিবন্ধন আবার চালু হলে এই পেজেই জানানো হবে।"}
                   </p>
                 </div>
               ) : (

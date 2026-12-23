@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Loader2, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { KeyRound, Loader2, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { listAdmins, addAdminByEmail, removeAdmin } from "@/lib/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { QueryFailure } from "@/components/admin/RecordList";
 import { adminHead, useAdminText } from "@/lib/admin-ui";
 import { AdminGuard } from "@/components/admin/AdminGuard";
+import { authClient } from "@/lib/auth/client";
 
 export const Route = createFileRoute("/_admin/admin/users")({
   head: () => adminHead("Admin Users"),
@@ -29,6 +30,43 @@ function AdminUsersPage() {
   const addAdmin = useServerFn(addAdminByEmail);
   const revokeAdmin = useServerFn(removeAdmin);
   const [email, setEmail] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  async function handlePasswordChange(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error("নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("নতুন পাসওয়ার্ড দুবার একইভাবে লিখুন।");
+      return;
+    }
+    if (newPassword === currentPassword) {
+      toast.error("নতুন পাসওয়ার্ডটি বর্তমান পাসওয়ার্ড থেকে আলাদা দিন।");
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const { error } = await authClient.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: true,
+      });
+      if (error) throw new Error(error.message || "পাসওয়ার্ড পরিবর্তন করা যায়নি।");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      toast.success("পাসওয়ার্ড পরিবর্তন হয়েছে। অন্য ডিভাইসের সেশন বন্ধ করা হয়েছে।");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "পাসওয়ার্ড পরিবর্তন করা যায়নি।");
+    } finally {
+      setChangingPassword(false);
+    }
+  }
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["admin", "admins"],
@@ -59,6 +97,36 @@ function AdminUsersPage() {
       <div>
         <h1 className="text-2xl font-bold text-primary">{a("Admin Users")}</h1>
       </div>
+
+      <Card className="border-none shadow-sm">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <KeyRound className="h-5 w-5 text-primary" />
+            নিজের পাসওয়ার্ড পরিবর্তন
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">শুধু আপনার বর্তমান অ্যাডমিন অ্যাকাউন্টের পাসওয়ার্ড বদলাবে।</p>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handlePasswordChange} className="max-w-md space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="current-admin-password" className="text-sm font-medium">বর্তমান পাসওয়ার্ড</label>
+              <Input id="current-admin-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="new-admin-password" className="text-sm font-medium">নতুন পাসওয়ার্ড</label>
+              <Input id="new-admin-password" type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="confirm-admin-password" className="text-sm font-medium">নতুন পাসওয়ার্ড আবার লিখুন</label>
+              <Input id="confirm-admin-password" type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+            </div>
+            <Button type="submit" disabled={changingPassword}>
+              {changingPassword ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
+              পাসওয়ার্ড পরিবর্তন করুন
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       <Card className="border-none shadow-sm">
         <CardHeader>
