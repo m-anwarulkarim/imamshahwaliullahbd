@@ -414,11 +414,15 @@ function AdminBookingsPage() {
             size="sm"
             variant="outline"
             disabled={filteredRows.length === 0}
-            onClick={() => downloadBookingsExcel(filteredRows, "seminar-registrations.xls")}
+            onClick={() => {
+              downloadBookingsExcel(filteredRows, "seminar-registrations.xlsx").catch(() =>
+                toast.error("Excel ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।"),
+              );
+            }}
             className="rounded-xl text-emerald-700 border-emerald-200 hover:bg-emerald-50 text-xs font-semibold"
           >
             <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" />
-            Excel (.xls)
+            Excel (.xlsx)
           </Button>
           <Button
             type="button"

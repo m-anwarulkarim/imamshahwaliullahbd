@@ -79,45 +79,34 @@ function triggerDownload(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-function escapeHtml(val: unknown): string {
-  return String(val ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-/** Downloads an Excel-compatible .xls spreadsheet with full UTF-8 Bengali support */
-export function downloadBookingsExcel(rows: AdminBookingSubmissionRow[], filename = "registrations.xls") {
+/** Downloads a real Office Open XML workbook that opens in Excel and Google Sheets. */
+export async function downloadBookingsExcel(rows: AdminBookingSubmissionRow[], filename = "registrations.xlsx") {
   const mapped = rows.map(mapBookingToExportRow);
   if (mapped.length === 0) return;
-  const headers = Object.keys(mapped[0]) as (keyof ExportBookingRecord)[];
-
-  const headerCells = headers
-    .map(
-      (h) =>
-        `<th style="background:#5e1f10;color:#ffffff;font-weight:bold;padding:6px 10px;border:1px solid #d1d5db;">${escapeHtml(h)}</th>`
-    )
-    .join("");
-
-  const bodyRows = mapped
-    .map(
-      (row) =>
-        `<tr>${headers
-          .map(
-            (h) =>
-              `<td style="padding:5px 8px;border:1px solid #e5e7eb;mso-number-format:'\\@';">${escapeHtml(row[h])}</td>`
-          )
-          .join("")}</tr>`
-    )
-    .join("");
-
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="UTF-8" /></head>
-<body><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></body></html>`;
-
-  const blob = new Blob(["\uFEFF" + html], {
-    type: "application/vnd.ms-excel;charset=utf-8;",
+  const headers = Object.keys(mapped[0]!) as (keyof ExportBookingRecord)[];
+  const { default: ExcelJS } = await import("exceljs");
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Registrations", {
+    views: [{ state: "frozen", ySplit: 1 }],
+  });
+  sheet.addRow(headers);
+  for (const record of mapped) {
+    sheet.addRow(headers.map((header) => record[header]));
+  }
+  sheet.getRow(1).eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF5E1F10" } };
+    cell.alignment = { vertical: "middle" };
+  });
+  sheet.getRow(1).height = 27;
+  sheet.columns.forEach((column, index) => {
+    column.width = Math.min(45, Math.max(16, String(headers[index]).length * 2));
+    if (headers[index] !== "ফি (টাকা)") column.numFmt = "@";
+  });
+  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
   triggerDownload(blob, filename);
 }
