@@ -42,7 +42,7 @@ export const DEFAULT_BOOKING_EXPORT_FIELDS: (keyof ExportBookingRecord)[] = [
 
 export function mapBookingToExportRow(r: AdminBookingSubmissionRow): ExportBookingRecord {
   return {
-    "এন্ট্রি আইডি (৪ সংখ্যার)": r.confirmedSerial ?? "",
+    "এন্ট্রি আইডি (৪ সংখ্যার)": r.confirmedSerial || "এন্ট্রি আইডি নেই",
     "আবেদন কোড": r.bookingCode,
     "ফর্ম": r.formTitle,
     "সোর্স":
