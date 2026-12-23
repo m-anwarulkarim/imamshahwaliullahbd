@@ -176,6 +176,7 @@ function AdminBookingsPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<"excel" | "word">("excel");
+  const [exportScope, setExportScope] = useState<"confirmed" | "pending" | "cancelled" | "all" | "current">("confirmed");
   const [exportFields, setExportFields] = useState<(keyof ExportBookingRecord)[]>(DEFAULT_BOOKING_EXPORT_FIELDS);
   const [exportBusy, setExportBusy] = useState(false);
   const [importFormId, setImportFormId] = useState("");
@@ -260,18 +261,27 @@ function AdminBookingsPage() {
     return true;
   });
 
+  const exportBaseRows = allRows.filter((row) =>
+    (selectedFormId === "all" || row.formId === selectedFormId) &&
+    (sourceFilter === "all" || (row.source ?? "website") === sourceFilter),
+  );
+  const exportRows = exportScope === "current"
+    ? filteredRows
+    : exportBaseRows.filter((row) => exportScope === "all" || row.status === exportScope);
+  const exportRowsWithoutEntryId = exportRows.filter((row) => !row.confirmedSerial).length;
+
   async function handleSelectedExport() {
-    if (!filteredRows.length || !exportFields.length || exportBusy) return;
+    if (!exportRows.length || !exportFields.length || exportBusy) return;
     setExportBusy(true);
     try {
       const fields = BOOKING_EXPORT_FIELDS.filter((field) => exportFields.includes(field));
       if (exportFormat === "excel") {
-        await downloadBookingsExcel(filteredRows, "seminar-registrations.xlsx", fields);
+        await downloadBookingsExcel(exportRows, "seminar-registrations.xlsx", fields);
       } else {
-        await downloadBookingsWord(filteredRows, "seminar-registrations.docx", fields);
+        await downloadBookingsWord(exportRows, "seminar-registrations.docx", fields);
       }
       setExportOpen(false);
-      toast.success(`${filteredRows.length}টি নিবন্ধনের ফাইল ডাউনলোড হচ্ছে।`);
+      toast.success(`${exportRows.length}টি নিবন্ধনের ফাইল ডাউনলোড হচ্ছে।`);
     } catch {
       toast.error("ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।");
     } finally {
@@ -441,8 +451,8 @@ function AdminBookingsPage() {
             type="button"
             size="sm"
             variant="outline"
-            disabled={filteredRows.length === 0}
-            onClick={() => { setExportFormat("excel"); setExportOpen(true); }}
+            disabled={exportBaseRows.length === 0}
+            onClick={() => { setExportFormat("excel"); setExportScope("confirmed"); setExportOpen(true); }}
             className="rounded-xl text-emerald-700 border-emerald-200 hover:bg-emerald-50 text-xs font-semibold"
           >
             <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" />
@@ -452,8 +462,8 @@ function AdminBookingsPage() {
             type="button"
             size="sm"
             variant="outline"
-            disabled={filteredRows.length === 0}
-            onClick={() => { setExportFormat("word"); setExportOpen(true); }}
+            disabled={exportBaseRows.length === 0}
+            onClick={() => { setExportFormat("word"); setExportScope("confirmed"); setExportOpen(true); }}
             className="rounded-xl text-blue-700 border-blue-200 hover:bg-blue-50 text-xs font-semibold"
           >
             <FileText className="mr-1.5 h-3.5 w-3.5" />
@@ -1028,13 +1038,32 @@ function AdminBookingsPage() {
           <DialogHeader className="border-b border-slate-200 px-5 py-4 pr-12 sm:px-6">
             <DialogTitle className="text-lg">নিবন্ধন এক্সপোর্ট করুন</DialogTitle>
             <DialogDescription>
-              বর্তমান ফিল্টারে {filteredRows.length}টি নিবন্ধন আছে। ফাইলে কোন তথ্য থাকবে বেছে নিন।
+              ফর্ম ও সোর্স ফিল্টার অনুযায়ী রেকর্ডের ধরন এবং ফাইলে কোন তথ্য থাকবে বেছে নিন।
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 overflow-y-auto px-5 py-4 sm:px-6">
             <div className="mb-4 flex flex-wrap gap-2">
               <Button type="button" size="sm" variant={exportFormat === "excel" ? "default" : "outline"} onClick={() => setExportFormat("excel")}>Excel (.xlsx)</Button>
               <Button type="button" size="sm" variant={exportFormat === "word" ? "default" : "outline"} onClick={() => setExportFormat("word")}>Word (.docx)</Button>
+            </div>
+            <div className="mb-4 space-y-1.5">
+              <label htmlFor="booking-export-scope" className="text-sm font-semibold text-slate-800">কোন নিবন্ধন এক্সপোর্ট করবেন?</label>
+              <select
+                id="booking-export-scope"
+                value={exportScope}
+                onChange={(event) => setExportScope(event.target.value as typeof exportScope)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"
+              >
+                <option value="confirmed">শুধু কনফার্মড — এন্ট্রি আইডিসহ</option>
+                <option value="pending">শুধু পেন্ডিং</option>
+                <option value="cancelled">শুধু বাতিল</option>
+                <option value="all">সব স্ট্যাটাস</option>
+                <option value="current">পেজে বর্তমানে যে তালিকা দেখা যাচ্ছে</option>
+              </select>
+              <p className="text-xs text-slate-500">এই নির্বাচনে {exportRows.length}টি নিবন্ধন থাকবে।</p>
+              {exportFields.includes("এন্ট্রি আইডি (৪ সংখ্যার)") && exportRowsWithoutEntryId > 0 && (
+                <p className="text-xs text-amber-700">{exportRowsWithoutEntryId}টি নিবন্ধনে এন্ট্রি আইডি নেই। এন্ট্রি আইডিসহ তালিকার জন্য “শুধু কনফার্মড” বেছে নিন।</p>
+              )}
             </div>
             <div className="mb-3 flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-slate-800">তথ্য নির্বাচন ({exportFields.length})</p>
@@ -1059,7 +1088,7 @@ function AdminBookingsPage() {
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 sm:px-6">
             <p className="text-xs text-slate-500">{exportFields.length === 0 ? "অন্তত একটি তথ্য নির্বাচন করুন।" : `${exportFields.length}টি তথ্য ফাইলে থাকবে।`}</p>
-            <Button type="button" disabled={exportBusy || exportFields.length === 0 || filteredRows.length === 0} onClick={() => void handleSelectedExport()}>
+            <Button type="button" disabled={exportBusy || exportFields.length === 0 || exportRows.length === 0} onClick={() => void handleSelectedExport()}>
               {exportBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               ডাউনলোড করুন
             </Button>
