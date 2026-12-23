@@ -28,6 +28,18 @@ export interface ExportBookingRecord {
   "তারিখ": string;
 }
 
+export const BOOKING_EXPORT_FIELDS: (keyof ExportBookingRecord)[] = [
+  "এন্ট্রি আইডি (৪ সংখ্যার)", "আবেদন কোড", "ফর্ম", "সোর্স", "নাম", "পিতার নাম",
+  "মোবাইল", "ইমেইল", "বর্তমান প্রতিষ্ঠান", "পূর্বের মাদরাসা", "ঠিকানা",
+  "ক্যাটাগরি", "আইডি ধরন", "আইডি নাম্বার", "ছবি লিংক", "আইডি কার্ড লিংক",
+  "মন্তব্য", "ফি (টাকা)", "সেন্ডার নাম্বার", "TrxID", "স্ট্যাটাস", "উপস্থিতি",
+  "পার্টনার সিঙ্ক", "এডমিন নোট", "তারিখ",
+];
+
+export const DEFAULT_BOOKING_EXPORT_FIELDS: (keyof ExportBookingRecord)[] = [
+  "এন্ট্রি আইডি (৪ সংখ্যার)", "নাম", "মোবাইল",
+];
+
 export function mapBookingToExportRow(r: AdminBookingSubmissionRow): ExportBookingRecord {
   return {
     "এন্ট্রি আইডি (৪ সংখ্যার)": r.confirmedSerial ?? "",
@@ -80,10 +92,14 @@ function triggerDownload(blob: Blob, filename: string) {
 }
 
 /** Downloads a real Office Open XML workbook that opens in Excel and Google Sheets. */
-export async function downloadBookingsExcel(rows: AdminBookingSubmissionRow[], filename = "registrations.xlsx") {
+export async function downloadBookingsExcel(
+  rows: AdminBookingSubmissionRow[],
+  filename = "registrations.xlsx",
+  selectedFields: (keyof ExportBookingRecord)[] = BOOKING_EXPORT_FIELDS,
+) {
   const mapped = rows.map(mapBookingToExportRow);
-  if (mapped.length === 0) return;
-  const headers = Object.keys(mapped[0]!) as (keyof ExportBookingRecord)[];
+  if (mapped.length === 0 || selectedFields.length === 0) return;
+  const headers = selectedFields;
   const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Registrations", {
@@ -109,6 +125,56 @@ export async function downloadBookingsExcel(rows: AdminBookingSubmissionRow[], f
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
   triggerDownload(blob, filename);
+}
+
+/** Downloads a real Microsoft Word document containing the selected fields. */
+export async function downloadBookingsWord(
+  rows: AdminBookingSubmissionRow[],
+  filename = "registrations.docx",
+  selectedFields: (keyof ExportBookingRecord)[] = DEFAULT_BOOKING_EXPORT_FIELDS,
+) {
+  if (rows.length === 0 || selectedFields.length === 0) return;
+  const { Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun, PageOrientation, WidthType } = await import("docx");
+  const mapped = rows.map(mapBookingToExportRow);
+  const makeCell = (value: string, header = false) => new TableCell({
+    ...(header ? { shading: { fill: "5E1F10" } } : {}),
+    margins: { top: 90, bottom: 90, left: 100, right: 100 },
+    children: [new Paragraph({
+      children: [new TextRun({
+        text: value,
+        bold: header,
+        color: header ? "FFFFFF" : "1F2937",
+        size: 18,
+      })],
+    })],
+  });
+  const table = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        tableHeader: true,
+        children: selectedFields.map((field) => makeCell(field, true)),
+      }),
+      ...mapped.map((record) => new TableRow({
+        children: selectedFields.map((field) => makeCell(String(record[field] ?? ""))),
+      })),
+    ],
+  });
+  const document = new Document({
+    sections: [{
+      properties: {
+        page: {
+          size: { orientation: selectedFields.length > 5 ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT },
+          margin: { top: 720, right: 540, bottom: 720, left: 540 },
+        },
+      },
+      children: [
+        new Paragraph({ children: [new TextRun({ text: "নিবন্ধন তালিকা", bold: true, size: 28 })], spacing: { after: 240 } }),
+        table,
+      ],
+    }],
+  });
+  triggerDownload(await Packer.toBlob(document), filename);
 }
 
 /** Downloads a UTF-8 BOM CSV file */

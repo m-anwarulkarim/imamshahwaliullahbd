@@ -18,6 +18,7 @@ import {
   IdCard,
   Globe,
   FileSpreadsheet,
+  FileText,
   FileJson,
   Upload,
   Download,
@@ -47,11 +48,15 @@ import {
 import {
   downloadBookingsCsv,
   downloadBookingsExcel,
+  downloadBookingsWord,
+  BOOKING_EXPORT_FIELDS,
+  DEFAULT_BOOKING_EXPORT_FIELDS,
   downloadBookingsJson,
   downloadImportTemplateCsv,
   mapBookingToExportRow,
   parseImportedBookingsFile,
   type ParsedImportRow,
+  type ExportBookingRecord,
 } from "@/lib/bookings/export-import";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -169,6 +174,10 @@ function AdminBookingsPage() {
 
   // Import Dialog state
   const [importOpen, setImportOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportFormat, setExportFormat] = useState<"excel" | "word">("excel");
+  const [exportFields, setExportFields] = useState<(keyof ExportBookingRecord)[]>(DEFAULT_BOOKING_EXPORT_FIELDS);
+  const [exportBusy, setExportBusy] = useState(false);
   const [importFormId, setImportFormId] = useState("");
   const [importFileName, setImportFileName] = useState("");
   const [parsedRows, setParsedRows] = useState<ParsedImportRow[]>([]);
@@ -250,6 +259,25 @@ function AdminBookingsPage() {
     if (sourceFilter !== "all" && (row.source ?? "website") !== sourceFilter) return false;
     return true;
   });
+
+  async function handleSelectedExport() {
+    if (!filteredRows.length || !exportFields.length || exportBusy) return;
+    setExportBusy(true);
+    try {
+      const fields = BOOKING_EXPORT_FIELDS.filter((field) => exportFields.includes(field));
+      if (exportFormat === "excel") {
+        await downloadBookingsExcel(filteredRows, "seminar-registrations.xlsx", fields);
+      } else {
+        await downloadBookingsWord(filteredRows, "seminar-registrations.docx", fields);
+      }
+      setExportOpen(false);
+      toast.success(`${filteredRows.length}টি নিবন্ধনের ফাইল ডাউনলোড হচ্ছে।`);
+    } catch {
+      toast.error("ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।");
+    } finally {
+      setExportBusy(false);
+    }
+  }
 
   const mobileFilteredRows = filteredRows.filter((r) => {
     const q = mobileSearch.trim().toLowerCase();
@@ -414,15 +442,22 @@ function AdminBookingsPage() {
             size="sm"
             variant="outline"
             disabled={filteredRows.length === 0}
-            onClick={() => {
-              downloadBookingsExcel(filteredRows, "seminar-registrations.xlsx").catch(() =>
-                toast.error("Excel ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।"),
-              );
-            }}
+            onClick={() => { setExportFormat("excel"); setExportOpen(true); }}
             className="rounded-xl text-emerald-700 border-emerald-200 hover:bg-emerald-50 text-xs font-semibold"
           >
             <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" />
             Excel (.xlsx)
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={filteredRows.length === 0}
+            onClick={() => { setExportFormat("word"); setExportOpen(true); }}
+            className="rounded-xl text-blue-700 border-blue-200 hover:bg-blue-50 text-xs font-semibold"
+          >
+            <FileText className="mr-1.5 h-3.5 w-3.5" />
+            Word (.docx)
           </Button>
           <Button
             type="button"
@@ -988,7 +1023,50 @@ function AdminBookingsPage() {
         />
       </div>
 
-      {/* Import Dialog (Excel .xls / CSV / JSON) */}
+      <Dialog open={exportOpen} onOpenChange={(open) => { if (!exportBusy) setExportOpen(open); }}>
+        <DialogContent className="flex max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:w-[calc(100vw-3rem)]">
+          <DialogHeader className="border-b border-slate-200 px-5 py-4 pr-12 sm:px-6">
+            <DialogTitle className="text-lg">নিবন্ধন এক্সপোর্ট করুন</DialogTitle>
+            <DialogDescription>
+              বর্তমান ফিল্টারে {filteredRows.length}টি নিবন্ধন আছে। ফাইলে কোন তথ্য থাকবে বেছে নিন।
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 overflow-y-auto px-5 py-4 sm:px-6">
+            <div className="mb-4 flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant={exportFormat === "excel" ? "default" : "outline"} onClick={() => setExportFormat("excel")}>Excel (.xlsx)</Button>
+              <Button type="button" size="sm" variant={exportFormat === "word" ? "default" : "outline"} onClick={() => setExportFormat("word")}>Word (.docx)</Button>
+            </div>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-slate-800">তথ্য নির্বাচন ({exportFields.length})</p>
+              <div className="flex gap-3 text-xs font-medium text-[#5542F6]">
+                <button type="button" onClick={() => setExportFields([...BOOKING_EXPORT_FIELDS])}>সব নির্বাচন</button>
+                <button type="button" onClick={() => setExportFields([...DEFAULT_BOOKING_EXPORT_FIELDS])}>শুধু আইডি, নাম, মোবাইল</button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {BOOKING_EXPORT_FIELDS.map((field) => (
+                <label key={field} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                  <input
+                    type="checkbox"
+                    checked={exportFields.includes(field)}
+                    onChange={(event) => setExportFields((current) => event.target.checked ? [...current, field] : current.filter((item) => item !== field))}
+                    className="h-4 w-4 accent-[#5542F6]"
+                  />
+                  <span>{field === "এন্ট্রি আইডি (৪ সংখ্যার)" ? "এন্ট্রি আইডি (NTID)" : field}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 sm:px-6">
+            <p className="text-xs text-slate-500">{exportFields.length === 0 ? "অন্তত একটি তথ্য নির্বাচন করুন।" : `${exportFields.length}টি তথ্য ফাইলে থাকবে।`}</p>
+            <Button type="button" disabled={exportBusy || exportFields.length === 0 || filteredRows.length === 0} onClick={() => void handleSelectedExport()}>
+              {exportBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              ডাউনলোড করুন
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={smsOpen} onOpenChange={setSmsOpen}>
         <DialogContent className="flex max-h-[min(92dvh,900px)] w-[calc(100vw-1.5rem)] max-w-2xl min-w-0 flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:w-[calc(100vw-3rem)]">
           <DialogHeader>
