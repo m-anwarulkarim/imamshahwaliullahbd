@@ -423,6 +423,7 @@ const bulkAudienceSchema = z.object({
   formId: z.string().min(1),
   status: z.enum(["all", "pending", "confirmed", "cancelled"]),
   source: z.enum(["all", "website", "partner", "subdomain"]),
+  excludeBulkBefore: z.number().int().min(0).max(4102444800).optional(),
 });
 
 export const adminPreviewBookingBulkSms = createServerFn({ method: "POST" })
@@ -433,6 +434,7 @@ export const adminPreviewBookingBulkSms = createServerFn({ method: "POST" })
     const audience = await getBookingBulkSmsAudience(data);
     return {
       totalBookings: audience.totalBookings,
+      previouslySubmitted: audience.previouslySubmitted,
       recipientCount: audience.recipientCount,
       duplicatePhones: audience.duplicatePhones,
       invalidPhones: audience.invalidPhones,

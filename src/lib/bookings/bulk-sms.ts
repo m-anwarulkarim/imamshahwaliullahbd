@@ -1,11 +1,12 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, lt } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { bookingSubmissions } from "../../../drizzle/schema/bookings";
+import { bookingSubmissions, bookingSmsLogs } from "../../../drizzle/schema/bookings";
 
 export type BulkSmsAudienceFilter = {
   formId: string;
   status: "all" | "pending" | "confirmed" | "cancelled";
   source: "all" | "website" | "partner" | "subdomain";
+  excludeBulkBefore?: number | undefined;
 };
 
 export function normalizeBulkSmsPhone(raw: string): string | null {
@@ -54,7 +55,11 @@ export async function getBookingBulkSmsAudience(filter: BulkSmsAudienceFilter) {
     )
     .orderBy(asc(bookingSubmissions.createdAt), asc(bookingSubmissions.id));
 
-  const { recipients, invalidPhones, duplicatePhones } = selectUniqueBulkSmsRecipients(rows);
+  const selected = selectUniqueBulkSmsRecipients(rows);
+  const { invalidPhones, duplicatePhones } = selected;
+  const prior = filter.excludeBulkBefore ? await getDb().select({ phone: bookingSmsLogs.phone }).from(bookingSmsLogs).where(and(eq(bookingSmsLogs.event, "bulk"), lt(bookingSmsLogs.createdAt, new Date(filter.excludeBulkBefore * 1000)), inArray(bookingSmsLogs.status, ["queued", "accepted", "success", "uncertain", "partial_unknown", "unknown_refunded"]))) : [];
+  const excluded = new Set(prior.map((row) => normalizeBulkSmsPhone(row.phone)).filter(Boolean));
+  const recipients = selected.recipients.filter((recipient) => !excluded.has(recipient.phone));
   const phones = recipients.map((recipient) => recipient.phone);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(phones.join("\n")));
   const fingerprint = Array.from(new Uint8Array(digest), (byte) =>
@@ -62,6 +67,7 @@ export async function getBookingBulkSmsAudience(filter: BulkSmsAudienceFilter) {
   ).join("");
   return {
     totalBookings: rows.length,
+    previouslySubmitted: selected.recipients.length - recipients.length,
     recipientCount: recipients.length,
     duplicatePhones,
     invalidPhones,

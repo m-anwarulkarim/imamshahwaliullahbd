@@ -155,6 +155,8 @@ function AdminBookingsPage() {
   const [bulkMessage, setBulkMessage] = useState("");
   const [bulkConfirmed, setBulkConfirmed] = useState(false);
   const [bulkSending, setBulkSending] = useState(false);
+  const [excludePriorBulk, setExcludePriorBulk] = useState(true);
+  const [bulkCutoff, setBulkCutoff] = useState(() => Math.floor(Date.now() / 1000));
   const [bulkProgress, setBulkProgress] = useState<{ completed: number; total: number } | null>(null);
 
   useEffect(() => {
@@ -225,8 +227,8 @@ function AdminBookingsPage() {
   });
 
   const bulkAudienceQ = useQuery({
-    queryKey: ["admin", "bulk-sms-audience", bulkFormId, bulkStatus, bulkSource],
-    queryFn: () => previewBulkSmsFn({ data: { formId: bulkFormId, status: bulkStatus, source: bulkSource } }),
+    queryKey: ["admin", "bulk-sms-audience", bulkFormId, bulkStatus, bulkSource, excludePriorBulk, bulkCutoff],
+    queryFn: () => previewBulkSmsFn({ data: { formId: bulkFormId, status: bulkStatus, source: bulkSource, excludeBulkBefore: excludePriorBulk ? bulkCutoff : 0 } }),
     enabled: bulkSmsOpen,
     refetchOnWindowFocus: false,
   });
@@ -263,6 +265,7 @@ function AdminBookingsPage() {
           source: bulkSource,
           message: bulkMessage,
           fingerprint: audience.fingerprint,
+          excludeBulkBefore: excludePriorBulk ? bulkCutoff : 0,
           campaignId,
           batchIndex,
         } });
@@ -602,6 +605,8 @@ function AdminBookingsPage() {
             variant="outline"
             onClick={() => {
               setBulkFormId(selectedFormId);
+              setBulkCutoff(Math.floor(Date.now() / 1000));
+              setExcludePriorBulk(true);
               void smsSettingsFn().then((settings) => setSmsConfig({ ...settings, token: "", haqplusKey: "" })).catch(() => {});
               setBulkStatus("confirmed");
               setBulkSource("all");
@@ -1229,6 +1234,7 @@ function AdminBookingsPage() {
               </div>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm" aria-live="polite">
+              <label className="mb-3 flex items-start gap-2"><input type="checkbox" checked={excludePriorBulk} disabled={bulkSending} onChange={(event) => { setExcludePriorBulk(event.target.checked); setBulkConfirmed(false); }} />আগে bulk SMS জমা হয়েছে বা ফল অনিশ্চিত—এমন নম্বর বাদ দিন</label>
               {bulkAudienceQ.isFetching ? (
                 <p className="text-emerald-900">প্রাপকের সংখ্যা দেখা হচ্ছে…</p>
               ) : bulkAudienceQ.error ? (
@@ -1236,6 +1242,7 @@ function AdminBookingsPage() {
               ) : bulkAudienceQ.data ? (
                 <>
                   <p className="font-semibold text-emerald-950">{bulkAudienceQ.data.recipientCount}টি আলাদা বৈধ মোবাইল নম্বর</p>
+                  <p className="mt-1 font-medium text-emerald-900">আগের SMS-এর {bulkAudienceQ.data.previouslySubmitted}টি নম্বর বাদ দেওয়া হয়েছে।</p>
                   <p className="mt-1 text-xs text-emerald-900/80">{bulkAudienceQ.data.totalBookings}টি নিবন্ধন · একই নম্বর {bulkAudienceQ.data.duplicatePhones} বার বাদ · অবৈধ নম্বর {bulkAudienceQ.data.invalidPhones}টি বাদ</p>
                   {bulkAudienceQ.data.recipientCount > (smsConfig.provider === "haqplus" ? 10000 : 1000) && <p className="mt-2 text-xs text-rose-700">এক প্রচারে সর্বোচ্চ {smsConfig.provider === "haqplus" ? "১০,০০০" : "১০০০"} জন। ফিল্টার দিয়ে তালিকা ছোট করুন।</p>}
                   {smsConfig.provider === "haqplus" && bulkAudienceQ.data.recipientCount > 0 && <p className="mt-2 text-xs text-emerald-900">১০০ জন করে {Math.ceil(bulkAudienceQ.data.recipientCount / 100)}টি দলে পাঠানো হবে।</p>}
