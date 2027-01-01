@@ -168,6 +168,26 @@ export async function sendBookingBulkSmsBatch(phones: string[], message: string)
   }
   return { sent, failed, response };
 }
+
+export async function sendHaqPlusBulkSms(phones: string[], message: string) {
+  if (phones.length < 1 || phones.length > 100) throw new Error("HaqPlus-এ এক অনুরোধে ১ থেকে ১০০টি নম্বর দিন।");
+  const requestId = `bulk-${crypto.randomUUID()}`;
+  const response = await callHaqPlusApi("/sms/bulk", { phones, message, request_id: requestId });
+  const data = response["data"] as Record<string, unknown> | undefined;
+  const queued = Number(data?.["queued"]);
+  if (data?.["request_id"] !== requestId || !Number.isInteger(queued) || queued !== phones.length) {
+    throw new Error(`HaqPlus bulk result is uncertain for request ${requestId}. Check the provider before retrying.`);
+  }
+  return { requestId, queued, reservedUnits: Number(data?.["reserved_units"]) };
+}
+
+export async function getHaqPlusBulkResult(requestId: string) {
+  if (!/^bulk-[a-f0-9-]{36}$/.test(requestId)) throw new Error("Invalid HaqPlus bulk request ID.");
+  const response = await callHaqPlusApi(`/sms/bulk/${encodeURIComponent(requestId)}`);
+  const data = response["data"] as Record<string, unknown> | undefined;
+  if (data?.["request_id"] !== requestId || !Array.isArray(data["results"])) throw new Error("HaqPlus bulk result is incomplete.");
+  return data["results"] as Array<Record<string, unknown>>;
+}
 export async function checkSmsBalance(): Promise<{
   balance: number | null;
   currency: string;
@@ -180,11 +200,11 @@ export async function checkSmsBalance(): Promise<{
     response["data"] && typeof response["data"] === "object"
       ? (response["data"] as Record<string, unknown>)
       : response;
-  const amount = Number(data["wallet_balance"] ?? data["balance"] ?? data["credits"]);
+  const amount = Number(settings.provider === "haqplus" ? data["sms"] : data["wallet_balance"] ?? data["balance"] ?? data["credits"]);
   const rate = Number(data["sms_rate"] ?? data["rate"]);
   return {
     balance: Number.isFinite(amount) ? amount : null,
-    currency: typeof data["currency"] === "string" ? data["currency"] : settings.provider === "haqplus" ? "credits" : "BDT",
+    currency: typeof data["currency"] === "string" ? data["currency"] : settings.provider === "haqplus" ? "SMS" : "BDT",
     rate: Number.isFinite(rate) ? rate : null,
     gatewayActive: typeof data["gateway_active"] === "boolean" ? data["gateway_active"] : null,
   };

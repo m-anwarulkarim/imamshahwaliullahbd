@@ -22,6 +22,8 @@ import {
   saveSmsSettings,
   sendBookingSms,
   sendBookingBulkSmsBatch,
+  sendHaqPlusBulkSms,
+  getHaqPlusBulkResult,
   sendStatusSms,
 } from "./sms";
 import { getBookingBulkSmsAudience } from "./bulk-sms";
@@ -461,21 +463,32 @@ export const adminSendBookingBulkSms = createServerFn({ method: "POST" })
     }
 
     if (settings.provider === "haqplus") {
-      let accepted = 0;
-      let failed = 0;
-      let uncertain = 0;
+      let requestId: string | null = null;
       let errorMessage: string | null = null;
-      for (let index = 0; index < audience.recipients.length; index += 10) {
-        const results = await Promise.allSettled(audience.recipients.slice(index, index + 10).map((recipient) => sendBookingSms(recipient.phone, data.message, "bulk", recipient.bookingId)));
-        for (const result of results) {
-          if (result.status === "fulfilled") { accepted++; continue; }
-          const message = result.reason instanceof Error ? result.reason.message : "SMS failed";
-          if (/timeout|abort|network/i.test(message)) { uncertain++; errorMessage = "কিছু SMS-এর ফল অনিশ্চিত। HaqPlus লগ যাচাই করুন।"; }
-          else failed++;
-        }
-        if (errorMessage) break;
+      let uncertain = false;
+      try {
+        const result = await sendHaqPlusBulkSms(audience.recipients.map((recipient) => recipient.phone), data.message);
+        requestId = result.requestId;
+      } catch (error) {
+        errorMessage = error instanceof Error ? error.message : "HaqPlus bulk SMS ব্যর্থ হয়েছে।";
+        uncertain = /timeout|abort|network|uncertain/i.test(errorMessage);
       }
-      return { recipientCount: audience.recipientCount, accepted, failed, uncertain, unprocessed: audience.recipientCount - accepted - failed - uncertain, loggingWarning: false, errorMessage };
+      let loggingWarning = false;
+      try {
+        for (let index = 0; index < audience.recipients.length; index += 50) {
+          await getDb().insert(bookingSmsLogs).values(audience.recipients.slice(index, index + 50).map((recipient, offset) => ({
+            id: crypto.randomUUID(),
+            bookingId: recipient.bookingId,
+            phone: recipient.phone,
+            message: data.message,
+            event: "bulk",
+            status: requestId ? "queued" : uncertain ? "uncertain" : "failed",
+            providerResponse: requestId ? JSON.stringify({ provider: "haqplus", request_id: requestId, position: index + offset + 1 }) : errorMessage,
+            createdAt: new Date(),
+          })));
+        }
+      } catch { loggingWarning = true; }
+      return { recipientCount: audience.recipientCount, accepted: requestId ? audience.recipientCount : 0, failed: !requestId && !uncertain ? audience.recipientCount : 0, uncertain: uncertain ? audience.recipientCount : 0, unprocessed: 0, loggingWarning, errorMessage, requestId };
     }
 
     const db = getDb();
@@ -542,6 +555,37 @@ export const adminListBookingSmsLogs = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await verifyAdmin(context.userId);
     return listSmsLogs();
+  });
+
+export const adminRefreshHaqPlusBulkResults = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .handler(async ({ context }) => {
+    await verifyAdmin(context.userId);
+    const db = getDb();
+    const queuedLogs = await db.select().from(bookingSmsLogs).where(eq(bookingSmsLogs.status, "queued")).orderBy(desc(bookingSmsLogs.createdAt)).limit(500);
+    const campaigns = new Map<string, Array<{ id: string; position: number }>>();
+    for (const log of queuedLogs) {
+      try {
+        const info = JSON.parse(log.providerResponse ?? "") as Record<string, unknown>;
+        if (info["provider"] !== "haqplus" || typeof info["request_id"] !== "string" || !Number.isInteger(info["position"])) continue;
+        const rows = campaigns.get(info["request_id"]) ?? [];
+        rows.push({ id: log.id, position: Number(info["position"]) });
+        campaigns.set(info["request_id"], rows);
+      } catch { /* Legacy logs can contain plain text. */ }
+    }
+    let updated = 0;
+    for (const [requestId, logs] of campaigns) {
+      const results = await getHaqPlusBulkResult(requestId);
+      const byPosition = new Map(results.map((result) => [Number(result["position"]), result]));
+      for (const log of logs) {
+        const result = byPosition.get(log.position);
+        const state = result?.["state"];
+        if (!(["accepted", "refunded", "unknown_refunded"] as unknown[]).includes(state)) continue;
+        await db.update(bookingSmsLogs).set({ status: String(state), providerResponse: JSON.stringify({ provider: "haqplus", request_id: requestId, position: log.position, result }) }).where(eq(bookingSmsLogs.id, log.id));
+        updated++;
+      }
+    }
+    return { updated, pending: queuedLogs.length - updated };
   });
 
 export const adminResendBookingWebhook = createServerFn({ method: "POST" })

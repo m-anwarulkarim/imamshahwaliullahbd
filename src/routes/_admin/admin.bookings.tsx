@@ -43,6 +43,7 @@ import {
   adminSaveBookingSmsSettings,
   adminGetBookingSmsBalance,
   adminListBookingSmsLogs,
+  adminRefreshHaqPlusBulkResults,
   adminSendBookingSms,
   adminPreviewBookingBulkSms,
   adminSendBookingBulkSms,
@@ -109,6 +110,9 @@ function getSourceBadge(source: string | null | undefined) {
 }
 
 function getSmsLogStatus(status: string) {
+  if (status === "queued") return { label: "পাঠানোর অপেক্ষায়", cls: "bg-sky-50 text-sky-700" };
+  if (status === "refunded") return { label: "পাঠানো হয়নি · ইউনিট ফেরত", cls: "bg-rose-50 text-rose-700" };
+  if (status === "unknown_refunded") return { label: "ফল অনিশ্চিত · ইউনিট ফেরত", cls: "bg-amber-50 text-amber-700" };
   if (status === "success") return { label: "পাঠানো হয়েছে", cls: "bg-emerald-50 text-emerald-700" };
   if (status === "accepted") return { label: "গেটওয়ে গ্রহণ করেছে", cls: "bg-emerald-50 text-emerald-700" };
   if (status === "partial_unknown") return { label: "আংশিক ফলাফল", cls: "bg-amber-50 text-amber-700" };
@@ -130,6 +134,7 @@ function AdminBookingsPage() {
   const saveSmsFn = useServerFn(adminSaveBookingSmsSettings);
   const smsBalanceFn = useServerFn(adminGetBookingSmsBalance);
   const smsLogsFn = useServerFn(adminListBookingSmsLogs);
+  const refreshHaqPlusResultsFn = useServerFn(adminRefreshHaqPlusBulkResults);
   const sendSmsFn = useServerFn(adminSendBookingSms);
   const previewBulkSmsFn = useServerFn(adminPreviewBookingBulkSms);
   const sendBulkSmsFn = useServerFn(adminSendBookingBulkSms);
@@ -243,7 +248,7 @@ function AdminBookingsPage() {
       if (result.failed || result.uncertain || result.unprocessed || result.loggingWarning) {
         toast.error(`${result.accepted}টি SMS গ্রহণ করেছে, ${result.failed}টি ব্যর্থ, ${result.uncertain}টির ফল অনিশ্চিত, ${result.unprocessed}টি পাঠানো হয়নি। আবার পাঠানোর আগে SMS সেবার লগ দেখুন।`);
       } else {
-        toast.success(`${result.accepted}টি SMS সেবা গ্রহণ করেছে।`);
+        toast.success("requestId" in result && result.requestId ? `${result.accepted}টি SMS HaqPlus-এর সারিতে জমা হয়েছে। পরে ফলাফল দেখুন।` : `${result.accepted}টি SMS সেবা গ্রহণ করেছে।`);
         setBulkMessage("");
       }
     } catch (error) {
@@ -1208,7 +1213,7 @@ function AdminBookingsPage() {
                 <>
                   <p className="font-semibold text-emerald-950">{bulkAudienceQ.data.recipientCount}টি আলাদা বৈধ মোবাইল নম্বর</p>
                   <p className="mt-1 text-xs text-emerald-900/80">{bulkAudienceQ.data.totalBookings}টি নিবন্ধন · একই নম্বর {bulkAudienceQ.data.duplicatePhones} বার বাদ · অবৈধ নম্বর {bulkAudienceQ.data.invalidPhones}টি বাদ</p>
-                  {bulkAudienceQ.data.recipientCount > 1000 && <p className="mt-2 text-xs text-rose-700">একবারে সর্বোচ্চ ১০০০ জন। ফিল্টার দিয়ে তালিকা ছোট করুন।</p>}
+                  {bulkAudienceQ.data.recipientCount > (smsConfig.provider === "haqplus" ? 100 : 1000) && <p className="mt-2 text-xs text-rose-700">একবারে সর্বোচ্চ {smsConfig.provider === "haqplus" ? "১০০" : "১০০০"} জন। ফিল্টার দিয়ে তালিকা ছোট করুন।</p>}
                 </>
               ) : null}
             </div>
@@ -1219,7 +1224,7 @@ function AdminBookingsPage() {
             </div>
             <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
               <input type="checkbox" checked={bulkConfirmed} onChange={(event) => setBulkConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-700" />
-              <span>আমি প্রাপক সংখ্যা ও বার্তা যাচাই করেছি। SMS পাঠালে নির্বাচিত সেবার খরচ হতে পারে। HaqPlus-এ একবারে সর্বোচ্চ ১০০ জন।</span>
+              <span>আমি প্রাপক সংখ্যা ও বার্তা যাচাই করেছি। SMS পাঠালে নির্বাচিত সেবার খরচ হতে পারে। HaqPlus-এ এক অনুরোধে সর্বোচ্চ ১০০ জন; পাঠানোর ফল পরে যাচাই করুন।</span>
             </label>
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-4 sm:px-6">
@@ -1380,7 +1385,7 @@ function AdminBookingsPage() {
                   aria-live="polite"
                 >
                   <div>
-                    <p className="text-xs text-slate-600">বর্তমান ব্যালান্স</p>
+                    <p className="text-xs text-slate-600">{smsConfig.provider === "haqplus" ? "অবশিষ্ট SMS ইউনিট" : "বর্তমান ব্যালান্স"}</p>
                     <p className="font-semibold text-emerald-900">
                       {smsBalance.balance === null
                         ? "তথ্য নেই"
@@ -1388,7 +1393,7 @@ function AdminBookingsPage() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-600">প্রতি SMS খরচ</p>
+                    <p className="text-xs text-slate-600">{smsConfig.provider === "haqplus" ? "প্রতি বার্তার ইউনিট" : "প্রতি SMS খরচ"}</p>
                     <p className="font-semibold text-emerald-900">
                       {smsBalance.rate === null
                         ? "তথ্য নেই"
@@ -1476,7 +1481,13 @@ function AdminBookingsPage() {
               </Button>
             </section>
             <section className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-4">
-              <h3 className="font-semibold text-slate-900">সাম্প্রতিক SMS</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-semibold text-slate-900">সাম্প্রতিক SMS</h3>
+                {smsLogs.some((log) => log.status === "queued") && <Button type="button" size="sm" variant="outline" onClick={async () => {
+                  try { const result = await refreshHaqPlusResultsFn(); setSmsLogs(await smsLogsFn()); toast.success(`${result.updated}টি SMS-এর ফল আপডেট হয়েছে।`); }
+                  catch (error) { toast.error(error instanceof Error ? error.message : "ফল দেখা যায়নি"); }
+                }}>HaqPlus ফলাফল দেখুন</Button>}
+              </div>
               <div className="max-h-40 overflow-y-auto text-xs">
                 {smsLogs.length === 0 && <p className="text-slate-500">এখনো কোনো SMS লগ নেই।</p>}
                 {smsLogs.map((log, i) => (
