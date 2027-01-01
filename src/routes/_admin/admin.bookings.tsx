@@ -52,6 +52,7 @@ import {
   downloadBookingsExcel,
   downloadBookingsWord,
   BOOKING_EXPORT_FIELDS,
+  ATTENDANCE_EXPORT_FIELDS,
   DEFAULT_BOOKING_EXPORT_FIELDS,
   downloadBookingsJson,
   downloadImportTemplateCsv,
@@ -514,6 +515,20 @@ function AdminBookingsPage() {
           >
             <FileText className="mr-1.5 h-3.5 w-3.5" />
             Word (.docx)
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={filteredRows.length === 0}
+            onClick={() => {
+              setExportFormat("excel");
+              setExportFields([...ATTENDANCE_EXPORT_FIELDS]);
+              setExportOpen(true);
+            }}
+            className="rounded-xl text-xs font-semibold"
+          >
+            <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" /> উপস্থিতি তালিকা
           </Button>
           <Button
             type="button"
@@ -1108,9 +1123,10 @@ function AdminBookingsPage() {
             </div>
             <div className="mb-3 flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-slate-800">তথ্য নির্বাচন ({exportFields.length})</p>
-              <div className="flex gap-3 text-xs font-medium text-[#5542F6]">
+              <div className="flex flex-wrap justify-end gap-3 text-xs font-medium text-[#5542F6]">
                 <button type="button" onClick={() => setExportFields([...BOOKING_EXPORT_FIELDS])}>সব নির্বাচন</button>
                 <button type="button" onClick={() => setExportFields([...DEFAULT_BOOKING_EXPORT_FIELDS])}>শুধু আইডি, নাম, মোবাইল</button>
+                <button type="button" onClick={() => setExportFields([...ATTENDANCE_EXPORT_FIELDS])}>উপস্থিতি তালিকা</button>
               </div>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -26,6 +26,10 @@ export interface ExportBookingRecord {
   "পার্টনার সিঙ্ক": string;
   "এডমিন নোট": string;
   "তারিখ": string;
+  "স্বাক্ষরের ঘর": string;
+  "নাশতা": string;
+  "লাঞ্চ": string;
+  "ক্রেস্ট": string;
 }
 
 export const BOOKING_EXPORT_FIELDS: (keyof ExportBookingRecord)[] = [
@@ -33,11 +37,15 @@ export const BOOKING_EXPORT_FIELDS: (keyof ExportBookingRecord)[] = [
   "মোবাইল", "ইমেইল", "বর্তমান প্রতিষ্ঠান", "পূর্বের মাদরাসা", "ঠিকানা",
   "ক্যাটাগরি", "আইডি ধরন", "আইডি নাম্বার", "ছবি লিংক", "আইডি কার্ড লিংক",
   "মন্তব্য", "ফি (টাকা)", "সেন্ডার নাম্বার", "TrxID", "স্ট্যাটাস", "উপস্থিতি",
-  "পার্টনার সিঙ্ক", "এডমিন নোট", "তারিখ",
+  "পার্টনার সিঙ্ক", "এডমিন নোট", "তারিখ", "স্বাক্ষরের ঘর", "নাশতা", "লাঞ্চ", "ক্রেস্ট",
 ];
 
 export const DEFAULT_BOOKING_EXPORT_FIELDS: (keyof ExportBookingRecord)[] = [
   "এন্ট্রি আইডি (৪ সংখ্যার)", "নাম", "মোবাইল",
+];
+
+export const ATTENDANCE_EXPORT_FIELDS: (keyof ExportBookingRecord)[] = [
+  "এন্ট্রি আইডি (৪ সংখ্যার)", "নাম", "মোবাইল", "স্বাক্ষরের ঘর", "নাশতা", "লাঞ্চ", "ক্রেস্ট",
 ];
 
 export function mapBookingToExportRow(r: AdminBookingSubmissionRow): ExportBookingRecord {
@@ -77,6 +85,10 @@ export function mapBookingToExportRow(r: AdminBookingSubmissionRow): ExportBooki
     "পার্টনার সিঙ্ক": r.webhookStatus ?? "",
     "এডমিন নোট": r.adminNotes ?? "",
     "তারিখ": r.createdAt ? new Date(r.createdAt).toLocaleString("en-GB") : "",
+    "স্বাক্ষরের ঘর": "",
+    "নাশতা": "",
+    "লাঞ্চ": "",
+    "ক্রেস্ট": "",
   };
 }
 
@@ -100,12 +112,13 @@ export async function downloadBookingsExcel(
   const mapped = rows.map(mapBookingToExportRow);
   if (mapped.length === 0 || selectedFields.length === 0) return;
   const headers = selectedFields;
+  const attendanceLayout = headers.includes("স্বাক্ষরের ঘর");
   const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Registrations", {
     views: [{ state: "frozen", ySplit: 1 }],
   });
-  sheet.addRow(headers);
+  sheet.addRow(headers.map((header) => attendanceLayout && header === "এন্ট্রি আইডি (৪ সংখ্যার)" ? "আইডি" : header));
   for (const record of mapped) {
     sheet.addRow(headers.map((header) => record[header]));
   }
@@ -116,9 +129,29 @@ export async function downloadBookingsExcel(
   });
   sheet.getRow(1).height = 27;
   sheet.columns.forEach((column, index) => {
-    column.width = Math.min(45, Math.max(16, String(headers[index]).length * 2));
+    const header = headers[index];
+    column.width = header === "স্বাক্ষরের ঘর" ? 32
+      : header === "নাম" ? 30
+      : header === "মোবাইল" ? 18
+      : header === "নাশতা" || header === "লাঞ্চ" || header === "ক্রেস্ট" ? 12
+      : Math.min(45, Math.max(16, String(header).length * 2));
     if (headers[index] !== "ফি (টাকা)") column.numFmt = "@";
   });
+  if (attendanceLayout) {
+    sheet.eachRow((row, rowNumber) => {
+      if (rowNumber > 1) row.height = 34;
+      row.eachCell({ includeEmpty: true }, (cell) => {
+        cell.border = {
+          top: { style: "thin", color: { argb: "FFCBD5E1" } },
+          left: { style: "thin", color: { argb: "FFCBD5E1" } },
+          bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
+          right: { style: "thin", color: { argb: "FFCBD5E1" } },
+        };
+        cell.alignment = { vertical: "middle", wrapText: true };
+      });
+    });
+    sheet.pageSetup = { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "1:1" };
+  }
   sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: headers.length } };
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
@@ -134,8 +167,11 @@ export async function downloadBookingsWord(
   selectedFields: (keyof ExportBookingRecord)[] = DEFAULT_BOOKING_EXPORT_FIELDS,
 ) {
   if (rows.length === 0 || selectedFields.length === 0) return;
-  const { Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun, PageOrientation, WidthType } = await import("docx");
+  const { Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun, HeightRule, PageOrientation, WidthType } = await import("docx");
   const mapped = rows.map(mapBookingToExportRow);
+  const attendanceLayout = selectedFields.includes("স্বাক্ষরের ঘর");
+  const isAttendancePreset = selectedFields.length === ATTENDANCE_EXPORT_FIELDS.length &&
+    ATTENDANCE_EXPORT_FIELDS.every((field, index) => selectedFields[index] === field);
   const makeCell = (value: string, header = false) => new TableCell({
     ...(header ? { shading: { fill: "5E1F10" } } : {}),
     margins: { top: 90, bottom: 90, left: 100, right: 100 },
@@ -150,12 +186,14 @@ export async function downloadBookingsWord(
   });
   const table = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
+    ...(isAttendancePreset ? { columnWidths: [1600, 3300, 2400, 3500, 1500, 1500, 1500] } : {}),
     rows: [
       new TableRow({
         tableHeader: true,
-        children: selectedFields.map((field) => makeCell(field, true)),
+        children: selectedFields.map((field) => makeCell(attendanceLayout && field === "এন্ট্রি আইডি (৪ সংখ্যার)" ? "আইডি" : field, true)),
       }),
       ...mapped.map((record) => new TableRow({
+        ...(attendanceLayout ? { height: { value: 560, rule: HeightRule.ATLEAST } } : {}),
         children: selectedFields.map((field) => makeCell(String(record[field] ?? ""))),
       })),
     ],
@@ -169,7 +207,7 @@ export async function downloadBookingsWord(
         },
       },
       children: [
-        new Paragraph({ children: [new TextRun({ text: "নিবন্ধন তালিকা", bold: true, size: 28 })], spacing: { after: 240 } }),
+        new Paragraph({ children: [new TextRun({ text: attendanceLayout ? "উপস্থিতি ও সামগ্রী বিতরণ তালিকা" : "নিবন্ধন তালিকা", bold: true, size: 28 })], spacing: { after: 240 } }),
         table,
       ],
     }],
