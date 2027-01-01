@@ -155,6 +155,7 @@ function AdminBookingsPage() {
   const [bulkMessage, setBulkMessage] = useState("");
   const [bulkConfirmed, setBulkConfirmed] = useState(false);
   const [bulkSending, setBulkSending] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState<{ completed: number; total: number } | null>(null);
 
   useEffect(() => {
     if (!previewImage) return;
@@ -235,26 +236,40 @@ function AdminBookingsPage() {
     if (!audience || !bulkConfirmed || !bulkMessage.trim() || bulkSending) return;
     setBulkSending(true);
     try {
-      const result = await sendBulkSmsFn({ data: {
-        formId: bulkFormId,
-        status: bulkStatus,
-        source: bulkSource,
-        message: bulkMessage,
-        fingerprint: audience.fingerprint,
-      } });
+      const settings = await smsSettingsFn();
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([settings.provider, audience.fingerprint, bulkMessage])));
+      const campaignKey = `booking-sms-campaign:${Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+      let campaignId = sessionStorage.getItem(campaignKey);
+      if (!campaignId) {
+        campaignId = crypto.randomUUID();
+        sessionStorage.setItem(campaignKey, campaignId);
+      }
+      const total = settings.provider === "haqplus" ? Math.ceil(audience.recipientCount / 100) : 1;
+      let completed = 0;
+      setBulkProgress({ completed, total });
+      for (let batchIndex = 0; batchIndex < total; batchIndex++) {
+        const result = await sendBulkSmsFn({ data: {
+          formId: bulkFormId,
+          status: bulkStatus,
+          source: bulkSource,
+          message: bulkMessage,
+          fingerprint: audience.fingerprint,
+          campaignId,
+          batchIndex,
+        } });
+        if (result.failed || result.uncertain || result.unprocessed || result.loggingWarning || ("batchStatus" in result && result.batchStatus !== "queued")) {
+          throw new Error(`${completed}টি দল জমা হয়েছে। পরের দল পাঠানো থেমেছে। SMS লগ যাচাই করুন; একই প্রচারে আবার চেষ্টা করলে জমা হওয়া দল পুনরায় পাঠানো হবে না।`);
+        }
+        completed++;
+        setBulkProgress({ completed, total });
+      }
       setBulkConfirmed(false);
       setBulkSmsOpen(false);
       void smsLogsFn().then(setSmsLogs).catch(() => {});
-      if (result.failed || result.uncertain || result.unprocessed || result.loggingWarning) {
-        toast.error(`${result.accepted}টি SMS গ্রহণ করেছে, ${result.failed}টি ব্যর্থ, ${result.uncertain}টির ফল অনিশ্চিত, ${result.unprocessed}টি পাঠানো হয়নি। আবার পাঠানোর আগে SMS সেবার লগ দেখুন।`);
-      } else {
-        toast.success("requestId" in result && result.requestId ? `${result.accepted}টি SMS HaqPlus-এর সারিতে জমা হয়েছে। পরে ফলাফল দেখুন।` : `${result.accepted}টি SMS সেবা গ্রহণ করেছে।`);
-        setBulkMessage("");
-      }
+      toast.success(`${audience.recipientCount} জনের SMS ${total}টি দলে সেবার সারিতে জমা হয়েছে। পরে ফলাফল যাচাই করুন।`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "বাল্ক SMS পাঠানো যায়নি।");
       void bulkAudienceQ.refetch();
-      setBulkConfirmed(false);
     } finally {
       setBulkSending(false);
     }
@@ -1213,7 +1228,8 @@ function AdminBookingsPage() {
                 <>
                   <p className="font-semibold text-emerald-950">{bulkAudienceQ.data.recipientCount}টি আলাদা বৈধ মোবাইল নম্বর</p>
                   <p className="mt-1 text-xs text-emerald-900/80">{bulkAudienceQ.data.totalBookings}টি নিবন্ধন · একই নম্বর {bulkAudienceQ.data.duplicatePhones} বার বাদ · অবৈধ নম্বর {bulkAudienceQ.data.invalidPhones}টি বাদ</p>
-                  {bulkAudienceQ.data.recipientCount > (smsConfig.provider === "haqplus" ? 100 : 1000) && <p className="mt-2 text-xs text-rose-700">একবারে সর্বোচ্চ {smsConfig.provider === "haqplus" ? "১০০" : "১০০০"} জন। ফিল্টার দিয়ে তালিকা ছোট করুন।</p>}
+                  {bulkAudienceQ.data.recipientCount > (smsConfig.provider === "haqplus" ? 10000 : 1000) && <p className="mt-2 text-xs text-rose-700">এক প্রচারে সর্বোচ্চ {smsConfig.provider === "haqplus" ? "১০,০০০" : "১০০০"} জন। ফিল্টার দিয়ে তালিকা ছোট করুন।</p>}
+                  {smsConfig.provider === "haqplus" && bulkAudienceQ.data.recipientCount > 0 && <p className="mt-2 text-xs text-emerald-900">১০০ জন করে {Math.ceil(bulkAudienceQ.data.recipientCount / 100)}টি দলে পাঠানো হবে।</p>}
                 </>
               ) : null}
             </div>
@@ -1224,13 +1240,14 @@ function AdminBookingsPage() {
             </div>
             <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
               <input type="checkbox" checked={bulkConfirmed} onChange={(event) => setBulkConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-700" />
-              <span>আমি প্রাপক সংখ্যা ও বার্তা যাচাই করেছি। SMS পাঠালে নির্বাচিত সেবার খরচ হতে পারে। HaqPlus-এ এক অনুরোধে সর্বোচ্চ ১০০ জন; পাঠানোর ফল পরে যাচাই করুন।</span>
+              <span>আমি প্রাপক সংখ্যা ও বার্তা যাচাই করেছি। SMS পাঠালে নির্বাচিত সেবার খরচ হতে পারে। HaqPlus-এ ১০০ জন করে একাধিক দলে পাঠানো হবে; ফল পরে যাচাই করুন।</span>
             </label>
+            {bulkSending && bulkProgress && <p className="text-sm font-medium text-emerald-800" aria-live="polite">{bulkProgress.total} দলের মধ্যে {bulkProgress.completed}টি জমা হয়েছে। এই পেজটি খোলা রাখুন।</p>}
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-4 sm:px-6">
             <Button type="button" variant="outline" disabled={bulkSending} onClick={() => setBulkSmsOpen(false)}>বাতিল</Button>
-            <Button type="button" disabled={bulkSending || bulkAudienceQ.isFetching || !bulkAudienceQ.data || bulkAudienceQ.data.recipientCount < 1 || bulkAudienceQ.data.recipientCount > (smsConfig.provider === "haqplus" ? 100 : 1000) || !bulkMessage.trim() || !bulkConfirmed} onClick={() => void handleSendBulkSms()}>
-              {bulkSending ? "পাঠানো হচ্ছে…" : `${bulkAudienceQ.data?.recipientCount ?? 0} জনকে পাঠান`}
+            <Button type="button" disabled={bulkSending || bulkAudienceQ.isFetching || !bulkAudienceQ.data || bulkAudienceQ.data.recipientCount < 1 || bulkAudienceQ.data.recipientCount > (smsConfig.provider === "haqplus" ? 10000 : 1000) || !bulkMessage.trim() || !bulkConfirmed} onClick={() => void handleSendBulkSms()}>
+              {bulkSending ? "দলে দলে পাঠানো হচ্ছে…" : `${bulkAudienceQ.data?.recipientCount ?? 0} জনকে পাঠান`}
             </Button>
           </div>
         </DialogContent>

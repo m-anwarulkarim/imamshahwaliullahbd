@@ -4,7 +4,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client";
 import { verifyAdmin } from "../db/access";
-import { bookingForms, bookingSmsLogs, bookingSubmissions } from "../../../drizzle/schema/bookings";
+import { bookingForms, bookingSmsCampaignBatches, bookingSmsLogs, bookingSubmissions } from "../../../drizzle/schema/bookings";
 import {
   normalizeSlug,
   serializeEligibility,
@@ -448,6 +448,8 @@ export const adminSendBookingBulkSms = createServerFn({ method: "POST" })
       "বাল্ক SMS-এ ব্যক্তিগত placeholder ব্যবহার করা যায় না। একই বার্তা সবার কাছে যাবে।",
     ),
     fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+    campaignId: z.string().uuid(),
+    batchIndex: z.number().int().min(0).max(100),
   }).parse(data))
   .handler(async ({ data, context }) => {
     await verifyAdmin(context.userId);
@@ -458,25 +460,39 @@ export const adminSendBookingBulkSms = createServerFn({ method: "POST" })
     if (audience.fingerprint !== data.fingerprint) {
       throw new Error("প্রাপক তালিকা বদলেছে। আবার প্রিভিউ দেখে পাঠান।");
     }
-    if (audience.recipientCount > (settings.provider === "haqplus" ? 100 : 1000)) {
-      throw new Error(settings.provider === "haqplus" ? "HaqPlus-এ একবারে সর্বোচ্চ ১০০ জনকে পাঠান।" : "একবারে সর্বোচ্চ ১০০০ জনকে পাঠান। ফর্ম বা স্ট্যাটাস দিয়ে তালিকা ছোট করুন।");
+    if (audience.recipientCount > (settings.provider === "haqplus" ? 10000 : 1000)) {
+      throw new Error(settings.provider === "haqplus" ? "এক প্রচারে সর্বোচ্চ ১০,০০০ জন। ফিল্টার দিয়ে তালিকা ছোট করুন।" : "একবারে সর্বোচ্চ ১০০০ জনকে পাঠান। ফর্ম বা স্ট্যাটাস দিয়ে তালিকা ছোট করুন।");
     }
 
     if (settings.provider === "haqplus") {
+      const totalBatches = Math.ceil(audience.recipientCount / 100);
+      if (data.batchIndex >= totalBatches) throw new Error("এই SMS দলে কোনো প্রাপক নেই।");
+      const recipients = audience.recipients.slice(data.batchIndex * 100, (data.batchIndex + 1) * 100);
+      const id = `${data.campaignId}-${data.batchIndex}`;
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data.message));
+      const messageHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const db = getDb();
+      const inserted = await db.insert(bookingSmsCampaignBatches).values({ id, fingerprint: data.fingerprint, messageHash, status: "reserved", requestId: null, createdAt: new Date() }).onConflictDoNothing().returning({ id: bookingSmsCampaignBatches.id });
+      if (!inserted.length) {
+        const [existing] = await db.select().from(bookingSmsCampaignBatches).where(eq(bookingSmsCampaignBatches.id, id)).limit(1);
+        if (!existing || existing.fingerprint !== data.fingerprint || existing.messageHash !== messageHash) throw new Error("এই প্রচারের প্রাপক বা বার্তা বদলেছে। নতুন প্রচার শুরু করুন।");
+        return { recipientCount: audience.recipientCount, accepted: 0, failed: 0, uncertain: 0, unprocessed: 0, loggingWarning: false, errorMessage: null, requestId: existing.requestId, batchNumber: data.batchIndex + 1, totalBatches, batchSize: recipients.length, alreadyProcessed: true, batchStatus: existing.status };
+      }
       let requestId: string | null = null;
       let errorMessage: string | null = null;
       let uncertain = false;
       try {
-        const result = await sendHaqPlusBulkSms(audience.recipients.map((recipient) => recipient.phone), data.message);
+        const result = await sendHaqPlusBulkSms(recipients.map((recipient) => recipient.phone), data.message);
         requestId = result.requestId;
       } catch (error) {
         errorMessage = error instanceof Error ? error.message : "HaqPlus bulk SMS ব্যর্থ হয়েছে।";
         uncertain = /timeout|abort|network|uncertain/i.test(errorMessage);
       }
+      await db.update(bookingSmsCampaignBatches).set({ status: requestId ? "queued" : uncertain ? "uncertain" : "failed", requestId }).where(eq(bookingSmsCampaignBatches.id, id));
       let loggingWarning = false;
       try {
-        for (let index = 0; index < audience.recipients.length; index += 50) {
-          await getDb().insert(bookingSmsLogs).values(audience.recipients.slice(index, index + 50).map((recipient, offset) => ({
+        for (let index = 0; index < recipients.length; index += 50) {
+          await db.insert(bookingSmsLogs).values(recipients.slice(index, index + 50).map((recipient, offset) => ({
             id: crypto.randomUUID(),
             bookingId: recipient.bookingId,
             phone: recipient.phone,
@@ -488,7 +504,7 @@ export const adminSendBookingBulkSms = createServerFn({ method: "POST" })
           })));
         }
       } catch { loggingWarning = true; }
-      return { recipientCount: audience.recipientCount, accepted: requestId ? audience.recipientCount : 0, failed: !requestId && !uncertain ? audience.recipientCount : 0, uncertain: uncertain ? audience.recipientCount : 0, unprocessed: 0, loggingWarning, errorMessage, requestId };
+      return { recipientCount: audience.recipientCount, accepted: requestId ? recipients.length : 0, failed: !requestId && !uncertain ? recipients.length : 0, uncertain: uncertain ? recipients.length : 0, unprocessed: 0, loggingWarning, errorMessage, requestId, batchNumber: data.batchIndex + 1, totalBatches, batchSize: recipients.length, alreadyProcessed: false, batchStatus: requestId ? "queued" : uncertain ? "uncertain" : "failed" };
     }
 
     const db = getDb();

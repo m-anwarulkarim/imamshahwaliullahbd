@@ -119,6 +119,15 @@ export const bookingSmsLogs = sqliteTable("booking_sms_logs", {
     .notNull(),
 });
 
+export const bookingSmsCampaignBatches = sqliteTable("booking_sms_campaign_batches", {
+  id: text("id").primaryKey(),
+  fingerprint: text("fingerprint").notNull(),
+  messageHash: text("message_hash").notNull(),
+  status: text("status").notNull(),
+  requestId: text("request_id"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
 export type BookingForm = typeof bookingForms.$inferSelect;
 export type NewBookingForm = typeof bookingForms.$inferInsert;
 export type BookingSubmission = typeof bookingSubmissions.$inferSelect;
