@@ -233,7 +233,16 @@ function AdminBookingsPage() {
 
   async function handleSendBulkSms() {
     const audience = bulkAudienceQ.data;
-    if (!audience || !bulkConfirmed || !bulkMessage.trim() || bulkSending) return;
+    if (!audience || bulkSending) return;
+    if (!bulkMessage.trim()) {
+      toast.error("প্রথমে SMS বার্তার ঘরে পাঠানোর লেখাটি লিখুন।");
+      document.getElementById("bulk-sms-message")?.focus();
+      return;
+    }
+    if (!bulkConfirmed) {
+      toast.error("প্রাপক ও বার্তা যাচাই করে নিচের ঘরে টিক দিন।");
+      return;
+    }
     setBulkSending(true);
     try {
       const settings = await smsSettingsFn();
@@ -1236,6 +1245,7 @@ function AdminBookingsPage() {
             <div className="space-y-1.5">
               <Label htmlFor="bulk-sms-message">SMS বার্তা</Label>
               <Textarea id="bulk-sms-message" value={bulkMessage} onChange={(event) => { setBulkMessage(event.target.value); setBulkConfirmed(false); }} maxLength={1000} className="min-h-28" placeholder="সব প্রাপকের জন্য একই বার্তা লিখুন" />
+              {!bulkMessage.trim() && <p className="text-xs font-medium text-amber-700">এই ঘরে নিজের SMS বার্তাটি লিখতে হবে। উপরের লেখাটি শুধু উদাহরণ।</p>}
               <p className="text-xs text-slate-500">{bulkMessage.length}/1000 অক্ষর। এখানে {"{name}"} বা {"{entry_id}"} ব্যবহার করবেন না; একই লেখা সবার কাছে যাবে।</p>
             </div>
             <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
@@ -1246,7 +1256,7 @@ function AdminBookingsPage() {
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-4 sm:px-6">
             <Button type="button" variant="outline" disabled={bulkSending} onClick={() => setBulkSmsOpen(false)}>বাতিল</Button>
-            <Button type="button" disabled={bulkSending || bulkAudienceQ.isFetching || !bulkAudienceQ.data || bulkAudienceQ.data.recipientCount < 1 || bulkAudienceQ.data.recipientCount > (smsConfig.provider === "haqplus" ? 10000 : 1000) || !bulkMessage.trim() || !bulkConfirmed} onClick={() => void handleSendBulkSms()}>
+            <Button type="button" disabled={bulkSending || bulkAudienceQ.isFetching || !bulkAudienceQ.data || bulkAudienceQ.data.recipientCount < 1 || bulkAudienceQ.data.recipientCount > (smsConfig.provider === "haqplus" ? 10000 : 1000)} onClick={() => void handleSendBulkSms()}>
               {bulkSending ? "দলে দলে পাঠানো হচ্ছে…" : `${bulkAudienceQ.data?.recipientCount ?? 0} জনকে পাঠান`}
             </Button>
           </div>
