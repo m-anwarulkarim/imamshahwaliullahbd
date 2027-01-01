@@ -93,6 +93,8 @@ export const bookingSmsSettings = sqliteTable("booking_sms_settings", {
   id: integer("id").primaryKey(),
   enabled: integer("enabled", { mode: "boolean" }).default(false).notNull(),
   tokenCiphertext: text("token_ciphertext"),
+  provider: text("provider").$type<"pingoline" | "haqplus">().default("pingoline").notNull(),
+  haqplusKeyCiphertext: text("haqplus_key_ciphertext"),
   onPending: integer("on_pending", { mode: "boolean" }).default(false).notNull(),
   onConfirmed: integer("on_confirmed", { mode: "boolean" }).default(true).notNull(),
   onCancelled: integer("on_cancelled", { mode: "boolean" }).default(false).notNull(),

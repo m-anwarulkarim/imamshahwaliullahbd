@@ -163,6 +163,9 @@ function AdminBookingsPage() {
     enabled: false,
     hasToken: false,
     token: "",
+    provider: "pingoline" as "pingoline" | "haqplus",
+    hasHaqplusKey: false,
+    haqplusKey: "",
     onPending: false,
     onConfirmed: true,
     onCancelled: false,
@@ -238,9 +241,9 @@ function AdminBookingsPage() {
       setBulkSmsOpen(false);
       void smsLogsFn().then(setSmsLogs).catch(() => {});
       if (result.failed || result.uncertain || result.unprocessed || result.loggingWarning) {
-        toast.error(`${result.accepted}টি SMS গ্রহণ করেছে, ${result.failed}টি ব্যর্থ, ${result.uncertain}টির ফল অনিশ্চিত, ${result.unprocessed}টি পাঠানো হয়নি। আবার পাঠানোর আগে PingoLine লগ দেখুন।`);
+        toast.error(`${result.accepted}টি SMS গ্রহণ করেছে, ${result.failed}টি ব্যর্থ, ${result.uncertain}টির ফল অনিশ্চিত, ${result.unprocessed}টি পাঠানো হয়নি। আবার পাঠানোর আগে SMS সেবার লগ দেখুন।`);
       } else {
-        toast.success(`${result.accepted}টি SMS PingoLine গ্রহণ করেছে।`);
+        toast.success(`${result.accepted}টি SMS সেবা গ্রহণ করেছে।`);
         setBulkMessage("");
       }
     } catch (error) {
@@ -382,7 +385,7 @@ function AdminBookingsPage() {
     setSmsOpen(true);
     try {
       const [settings, logs] = await Promise.all([smsSettingsFn(), smsLogsFn()]);
-      setSmsConfig({ ...settings, token: "" });
+      setSmsConfig({ ...settings, token: "", haqplusKey: "" });
       setSmsLogs(logs);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "SMS settings load হয়নি");
@@ -392,7 +395,7 @@ function AdminBookingsPage() {
     setSmsSaving(true);
     try {
       await saveSmsFn({ data: { ...smsConfig } });
-      setSmsConfig((s) => ({ ...s, hasToken: s.hasToken || Boolean(s.token), token: "" }));
+      setSmsConfig((s) => ({ ...s, hasToken: s.hasToken || Boolean(s.token), hasHaqplusKey: s.hasHaqplusKey || Boolean(s.haqplusKey), token: "", haqplusKey: "" }));
       toast.success("SMS settings সংরক্ষিত");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Settings save হয়নি");
@@ -570,6 +573,7 @@ function AdminBookingsPage() {
             variant="outline"
             onClick={() => {
               setBulkFormId(selectedFormId);
+              void smsSettingsFn().then((settings) => setSmsConfig({ ...settings, token: "", haqplusKey: "" })).catch(() => {});
               setBulkStatus("confirmed");
               setBulkSource("all");
               setBulkConfirmed(false);
@@ -1215,12 +1219,12 @@ function AdminBookingsPage() {
             </div>
             <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
               <input type="checkbox" checked={bulkConfirmed} onChange={(event) => setBulkConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-700" />
-              <span>আমি প্রাপক সংখ্যা ও বার্তা যাচাই করেছি। SMS পাঠালে PingoLine-এর খরচ হতে পারে।</span>
+              <span>আমি প্রাপক সংখ্যা ও বার্তা যাচাই করেছি। SMS পাঠালে নির্বাচিত সেবার খরচ হতে পারে। HaqPlus-এ একবারে সর্বোচ্চ ১০০ জন।</span>
             </label>
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-4 sm:px-6">
             <Button type="button" variant="outline" disabled={bulkSending} onClick={() => setBulkSmsOpen(false)}>বাতিল</Button>
-            <Button type="button" disabled={bulkSending || bulkAudienceQ.isFetching || !bulkAudienceQ.data || bulkAudienceQ.data.recipientCount < 1 || bulkAudienceQ.data.recipientCount > 1000 || !bulkMessage.trim() || !bulkConfirmed} onClick={() => void handleSendBulkSms()}>
+            <Button type="button" disabled={bulkSending || bulkAudienceQ.isFetching || !bulkAudienceQ.data || bulkAudienceQ.data.recipientCount < 1 || bulkAudienceQ.data.recipientCount > (smsConfig.provider === "haqplus" ? 100 : 1000) || !bulkMessage.trim() || !bulkConfirmed} onClick={() => void handleSendBulkSms()}>
               {bulkSending ? "পাঠানো হচ্ছে…" : `${bulkAudienceQ.data?.recipientCount ?? 0} জনকে পাঠান`}
             </Button>
           </div>
@@ -1242,18 +1246,31 @@ function AdminBookingsPage() {
           <div className="min-w-0 space-y-5 overflow-x-hidden overflow-y-auto bg-slate-50 px-4 py-5 text-sm sm:px-6">
             <section className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold text-slate-900">PingoLine সংযোগ</h3>
+                <h3 className="font-semibold text-slate-900">SMS সেবা সংযোগ</h3>
                 <span
                   className={cn(
                     "rounded-full px-2.5 py-1 text-xs font-medium",
-                    smsConfig.hasToken
+                    (smsConfig.provider === "haqplus" ? smsConfig.hasHaqplusKey : smsConfig.hasToken)
                       ? "bg-emerald-50 text-emerald-700"
                       : "bg-amber-50 text-amber-700",
                   )}
                 >
-                  {smsConfig.hasToken ? "Token সংরক্ষিত" : "Token প্রয়োজন"}
+                  {(smsConfig.provider === "haqplus" ? smsConfig.hasHaqplusKey : smsConfig.hasToken) ? "API key সংরক্ষিত" : "API key প্রয়োজন"}
                 </span>
               </div>
+              <Label htmlFor="booking-sms-provider">SMS সেবা</Label>
+              <select id="booking-sms-provider" className="h-10 w-full rounded-md border border-slate-200 bg-white px-3" value={smsConfig.provider} onChange={(e) => { setSmsConfig({ ...smsConfig, provider: e.target.value as "pingoline" | "haqplus" }); setSmsBalance(null); }}>
+                <option value="pingoline">PingoLine</option>
+                <option value="haqplus">HaqPlus</option>
+              </select>
+              {smsConfig.provider === "haqplus" ? (
+                <>
+                  <Label htmlFor="booking-sms-haqplus-key">HaqPlus API key</Label>
+                  <Input id="booking-sms-haqplus-key" type="password" autoComplete="new-password" placeholder={smsConfig.hasHaqplusKey ? "নতুন key দিলে আগেরটি বদলাবে" : "HaqPlus API key দিন"} value={smsConfig.haqplusKey} onChange={(e) => setSmsConfig({ ...smsConfig, haqplusKey: e.target.value })} />
+                  <p className="text-xs text-slate-500">সার্ভারে এনক্রিপ্ট করে রাখা হয়। SMS পাঠাতে HaqPlus-এর /partner/sms API ব্যবহার হবে।</p>
+                </>
+              ) : (
+                <>
               <Label htmlFor="booking-sms-token">API token</Label>
               <Input
                 id="booking-sms-token"
@@ -1268,6 +1285,8 @@ function AdminBookingsPage() {
                 onChange={(e) => setSmsConfig({ ...smsConfig, token: e.target.value })}
               />
               <p className="text-xs text-slate-500">সংরক্ষিত token এখানে দেখানো হয় না।</p>
+                </>
+              )}
             </section>
             <section className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
               <div>

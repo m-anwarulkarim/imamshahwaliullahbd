@@ -354,6 +354,8 @@ export const adminGetBookingSmsSettings = createServerFn({ method: "GET" })
     return {
       enabled: s.enabled,
       hasToken: Boolean(s.tokenCiphertext),
+      hasHaqplusKey: Boolean(s.haqplusKeyCiphertext),
+      provider: s.provider,
       onPending: s.onPending,
       onConfirmed: s.onConfirmed,
       onCancelled: s.onCancelled,
@@ -369,7 +371,9 @@ export const adminSaveBookingSmsSettings = createServerFn({ method: "POST" })
     z
       .object({
         enabled: z.boolean(),
+        provider: z.enum(["pingoline", "haqplus"]),
         token: z.string().max(500).optional(),
+        haqplusKey: z.string().max(500).optional(),
         onPending: z.boolean(),
         onConfirmed: z.boolean(),
         onCancelled: z.boolean(),
@@ -381,7 +385,7 @@ export const adminSaveBookingSmsSettings = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await verifyAdmin(context.userId);
-    await saveSmsSettings({ ...data, token: data.token ?? "" });
+    await saveSmsSettings({ ...data, token: data.token ?? "", haqplusKey: data.haqplusKey ?? "" });
     return { success: true };
   });
 
@@ -446,14 +450,32 @@ export const adminSendBookingBulkSms = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await verifyAdmin(context.userId);
     const settings = await getSmsSettings();
-    if (!settings.tokenCiphertext) throw new Error("PingoLine API token আগে SMS সেটিংসে সংরক্ষণ করুন।");
+    if (!(settings.provider === "haqplus" ? settings.haqplusKeyCiphertext : settings.tokenCiphertext)) throw new Error("নির্বাচিত SMS সেবার API key আগে সংরক্ষণ করুন।");
     const audience = await getBookingBulkSmsAudience(data);
     if (!audience.recipientCount) throw new Error("এই নির্বাচনে SMS পাঠানোর মতো বৈধ নম্বর নেই।");
     if (audience.fingerprint !== data.fingerprint) {
       throw new Error("প্রাপক তালিকা বদলেছে। আবার প্রিভিউ দেখে পাঠান।");
     }
-    if (audience.recipientCount > 1000) {
-      throw new Error("একবারে সর্বোচ্চ ১০০০ জনকে পাঠান। ফর্ম বা স্ট্যাটাস দিয়ে তালিকা ছোট করুন।");
+    if (audience.recipientCount > (settings.provider === "haqplus" ? 100 : 1000)) {
+      throw new Error(settings.provider === "haqplus" ? "HaqPlus-এ একবারে সর্বোচ্চ ১০০ জনকে পাঠান।" : "একবারে সর্বোচ্চ ১০০০ জনকে পাঠান। ফর্ম বা স্ট্যাটাস দিয়ে তালিকা ছোট করুন।");
+    }
+
+    if (settings.provider === "haqplus") {
+      let accepted = 0;
+      let failed = 0;
+      let uncertain = 0;
+      let errorMessage: string | null = null;
+      for (let index = 0; index < audience.recipients.length; index += 10) {
+        const results = await Promise.allSettled(audience.recipients.slice(index, index + 10).map((recipient) => sendBookingSms(recipient.phone, data.message, "bulk", recipient.bookingId)));
+        for (const result of results) {
+          if (result.status === "fulfilled") { accepted++; continue; }
+          const message = result.reason instanceof Error ? result.reason.message : "SMS failed";
+          if (/timeout|abort|network/i.test(message)) { uncertain++; errorMessage = "কিছু SMS-এর ফল অনিশ্চিত। HaqPlus লগ যাচাই করুন।"; }
+          else failed++;
+        }
+        if (errorMessage) break;
+      }
+      return { recipientCount: audience.recipientCount, accepted, failed, uncertain, unprocessed: audience.recipientCount - accepted - failed - uncertain, loggingWarning: false, errorMessage };
     }
 
     const db = getDb();

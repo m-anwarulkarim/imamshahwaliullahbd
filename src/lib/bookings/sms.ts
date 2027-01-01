@@ -39,7 +39,7 @@ async function encryptToken(token: string) {
 }
 async function decryptToken(value: string) {
   const [ivHex, body] = value.split(".");
-  if (!ivHex || !body) throw new Error("Stored PingoLine credential is invalid.");
+  if (!ivHex || !body) throw new Error("Stored SMS credential is invalid.");
   const iv = new Uint8Array(ivHex.match(/.{2}/g)!.map((v) => Number.parseInt(v, 16)));
   const raw = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
   return decoder.decode(
@@ -57,7 +57,9 @@ export async function getSmsSettings() {
 }
 export async function saveSmsSettings(input: {
   enabled: boolean;
+  provider: "pingoline" | "haqplus";
   token?: string;
+  haqplusKey?: string;
   onPending: boolean;
   onConfirmed: boolean;
   onCancelled: boolean;
@@ -70,8 +72,11 @@ export async function saveSmsSettings(input: {
   const tokenCiphertext = input.token?.trim()
     ? await encryptToken(input.token.trim())
     : old.tokenCiphertext;
-  if (input.enabled && !tokenCiphertext)
-    throw new Error("SMS চালু করার আগে PingoLine API token দিন।");
+  const haqplusKeyCiphertext = input.haqplusKey?.trim()
+    ? await encryptToken(input.haqplusKey.trim())
+    : old.haqplusKeyCiphertext;
+  if (input.enabled && !(input.provider === "haqplus" ? haqplusKeyCiphertext : tokenCiphertext))
+    throw new Error("SMS চালু করার আগে নির্বাচিত সেবার API key দিন।");
   await db
     .update(bookingSmsSettings)
     .set({
@@ -83,11 +88,13 @@ export async function saveSmsSettings(input: {
       confirmedTemplate: input.confirmedTemplate,
       cancelledTemplate: input.cancelledTemplate,
       tokenCiphertext,
+      haqplusKeyCiphertext,
+      provider: input.provider,
       updatedAt: new Date(),
     })
     .where(eq(bookingSmsSettings.id, 1));
 }
-async function callApi(path: string, body?: unknown) {
+async function callPingoLineApi(path: string, body?: unknown) {
   const settings = await getSmsSettings();
   if (!settings.tokenCiphertext) throw new Error("PingoLine API token is not configured.");
   const token = await decryptToken(settings.tokenCiphertext);
@@ -116,9 +123,44 @@ async function callApi(path: string, body?: unknown) {
   return payload;
 }
 
+async function callHaqPlusApi(path: string, body?: unknown) {
+  const settings = await getSmsSettings();
+  if (!settings.haqplusKeyCiphertext) throw new Error("HaqPlus API key is not configured.");
+  const key = await decryptToken(settings.haqplusKeyCiphertext);
+  const response = await fetch(`https://haqplus.com/api/v1/partner${path}`, {
+    method: body ? "POST" : "GET",
+    headers: { "X-API-Key": key, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(12000),
+  });
+  const raw = await response.text();
+  let payload: Record<string, unknown>;
+  try { payload = JSON.parse(raw) as Record<string, unknown>; }
+  catch { throw new Error(`HaqPlus HTTP ${response.status}: invalid JSON response`); }
+  if (!response.ok || payload["success"] !== true) {
+    const detail = typeof payload["error"] === "object" && payload["error"] ? (payload["error"] as Record<string, unknown>)["message"] : payload["message"];
+    throw new Error(`HaqPlus HTTP ${response.status}: ${String(detail ?? "request failed").slice(0, 300)}`);
+  }
+  return payload;
+}
+
+async function sendToProvider(phone: string, message: string, requestId: string) {
+  const settings = await getSmsSettings();
+  if (settings.provider === "haqplus") {
+    const result = await callHaqPlusApi("/sms", { phone, message, request_id: requestId });
+    const data = result["data"] as Record<string, unknown> | undefined;
+    const accepted = (data?.["result"] as Record<string, unknown> | undefined)?.["accepted"];
+    if (accepted !== true) throw new Error("HaqPlus did not confirm SMS acceptance. Check its delivery history before retrying.");
+    return result;
+  }
+  return callPingoLineApi("/sms/send", { phone, message });
+}
+
 export async function sendBookingBulkSmsBatch(phones: string[], message: string) {
   if (phones.length < 1 || phones.length > 500) throw new Error("এক ব্যাচে ১ থেকে ৫০০টি নম্বর দিন।");
-  const response = await callApi("/sms/bulk", { phones, message });
+  const settings = await getSmsSettings();
+  if (settings.provider === "haqplus") throw new Error("HaqPlus bulk SMS is not available in this batch endpoint.");
+  const response = await callPingoLineApi("/sms/bulk", { phones, message });
   const sent = Number(response["sent"]);
   const failed = Number(response["failed"]);
   if (!Number.isInteger(sent) || !Number.isInteger(failed) || sent < 0 || failed < 0 || sent + failed !== phones.length) {
@@ -132,16 +174,17 @@ export async function checkSmsBalance(): Promise<{
   rate: number | null;
   gatewayActive: boolean | null;
 }> {
-  const response = await callApi("/sms/balance");
+  const settings = await getSmsSettings();
+  const response = settings.provider === "haqplus" ? await callHaqPlusApi("/balance") : await callPingoLineApi("/sms/balance");
   const data =
     response["data"] && typeof response["data"] === "object"
       ? (response["data"] as Record<string, unknown>)
       : response;
-  const amount = Number(data["wallet_balance"] ?? data["balance"]);
+  const amount = Number(data["wallet_balance"] ?? data["balance"] ?? data["credits"]);
   const rate = Number(data["sms_rate"] ?? data["rate"]);
   return {
     balance: Number.isFinite(amount) ? amount : null,
-    currency: typeof data["currency"] === "string" ? data["currency"] : "BDT",
+    currency: typeof data["currency"] === "string" ? data["currency"] : settings.provider === "haqplus" ? "credits" : "BDT",
     rate: Number.isFinite(rate) ? rate : null,
     gatewayActive: typeof data["gateway_active"] === "boolean" ? data["gateway_active"] : null,
   };
@@ -155,7 +198,7 @@ export async function sendBookingSms(
   const db = getDb();
   const id = crypto.randomUUID();
   try {
-    const result = await callApi("/sms/send", { phone, message });
+    const result = await sendToProvider(phone, message, `sms-${id}`);
     await db.insert(bookingSmsLogs).values({
       id,
       bookingId: bookingId ?? null,
