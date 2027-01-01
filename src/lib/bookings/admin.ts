@@ -491,8 +491,8 @@ export const adminSendBookingBulkSms = createServerFn({ method: "POST" })
       await db.update(bookingSmsCampaignBatches).set({ status: requestId ? "queued" : uncertain ? "uncertain" : "failed", requestId }).where(eq(bookingSmsCampaignBatches.id, id));
       let loggingWarning = false;
       try {
-        for (let index = 0; index < recipients.length; index += 50) {
-          await db.insert(bookingSmsLogs).values(recipients.slice(index, index + 50).map((recipient, offset) => ({
+        for (let index = 0; index < recipients.length; index += 10) {
+          await db.insert(bookingSmsLogs).values(recipients.slice(index, index + 10).map((recipient, offset) => ({
             id: crypto.randomUUID(),
             bookingId: recipient.bookingId,
             phone: recipient.phone,

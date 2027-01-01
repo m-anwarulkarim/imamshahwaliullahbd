@@ -267,7 +267,7 @@ function AdminBookingsPage() {
           batchIndex,
         } });
         if (result.failed || result.uncertain || result.unprocessed || result.loggingWarning || ("batchStatus" in result && result.batchStatus !== "queued")) {
-          throw new Error(`${completed}টি দল জমা হয়েছে। পরের দল পাঠানো থেমেছে। SMS লগ যাচাই করুন; একই প্রচারে আবার চেষ্টা করলে জমা হওয়া দল পুনরায় পাঠানো হবে না।`);
+          throw new Error(`${completed}টি দল জমা হয়েছে। ${result.errorMessage ?? "পাঠানো থেমেছে। SMS লগ যাচাই করুন।"}`);
         }
         completed++;
         setBulkProgress({ completed, total });
