@@ -115,6 +115,17 @@ async function callApi(path: string, body?: unknown) {
   }
   return payload;
 }
+
+export async function sendBookingBulkSmsBatch(phones: string[], message: string) {
+  if (phones.length < 1 || phones.length > 500) throw new Error("এক ব্যাচে ১ থেকে ৫০০টি নম্বর দিন।");
+  const response = await callApi("/sms/bulk", { phones, message });
+  const sent = Number(response["sent"]);
+  const failed = Number(response["failed"]);
+  if (!Number.isInteger(sent) || !Number.isInteger(failed) || sent < 0 || failed < 0 || sent + failed !== phones.length) {
+    throw new Error("PingoLine bulk SMS-এর ফলাফল যাচাই করা যায়নি। ড্যাশবোর্ডের SMS লগ দেখুন।");
+  }
+  return { sent, failed, response };
+}
 export async function checkSmsBalance(): Promise<{
   balance: number | null;
   currency: string;

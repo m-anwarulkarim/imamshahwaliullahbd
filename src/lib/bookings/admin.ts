@@ -4,7 +4,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/client";
 import { verifyAdmin } from "../db/access";
-import { bookingForms, bookingSubmissions } from "../../../drizzle/schema/bookings";
+import { bookingForms, bookingSmsLogs, bookingSubmissions } from "../../../drizzle/schema/bookings";
 import {
   normalizeSlug,
   serializeEligibility,
@@ -21,8 +21,10 @@ import {
   listSmsLogs,
   saveSmsSettings,
   sendBookingSms,
+  sendBookingBulkSmsBatch,
   sendStatusSms,
 } from "./sms";
+import { getBookingBulkSmsAudience } from "./bulk-sms";
 
 const formPayloadSchema = z.object({
   title: z.string().trim().min(2, "শিরোনাম আবশ্যক").max(260),
@@ -409,6 +411,102 @@ export const adminSendBookingSms = createServerFn({ method: "POST" })
     }
     await sendBookingSms(data.phone, data.message, "manual", data.bookingId);
     return { success: true };
+  });
+
+const bulkAudienceSchema = z.object({
+  formId: z.string().min(1),
+  status: z.enum(["all", "pending", "confirmed", "cancelled"]),
+  source: z.enum(["all", "website", "partner", "subdomain"]),
+});
+
+export const adminPreviewBookingBulkSms = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((data: unknown) => bulkAudienceSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    await verifyAdmin(context.userId);
+    const audience = await getBookingBulkSmsAudience(data);
+    return {
+      totalBookings: audience.totalBookings,
+      recipientCount: audience.recipientCount,
+      duplicatePhones: audience.duplicatePhones,
+      invalidPhones: audience.invalidPhones,
+      fingerprint: audience.fingerprint,
+    };
+  });
+
+export const adminSendBookingBulkSms = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .inputValidator((data: unknown) => bulkAudienceSchema.extend({
+    message: z.string().trim().min(1).max(1000).refine(
+      (message) => !/\{(?:name|booking_code|entry_id)\}/i.test(message),
+      "বাল্ক SMS-এ ব্যক্তিগত placeholder ব্যবহার করা যায় না। একই বার্তা সবার কাছে যাবে।",
+    ),
+    fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+  }).parse(data))
+  .handler(async ({ data, context }) => {
+    await verifyAdmin(context.userId);
+    const settings = await getSmsSettings();
+    if (!settings.tokenCiphertext) throw new Error("PingoLine API token আগে SMS সেটিংসে সংরক্ষণ করুন।");
+    const audience = await getBookingBulkSmsAudience(data);
+    if (!audience.recipientCount) throw new Error("এই নির্বাচনে SMS পাঠানোর মতো বৈধ নম্বর নেই।");
+    if (audience.fingerprint !== data.fingerprint) {
+      throw new Error("প্রাপক তালিকা বদলেছে। আবার প্রিভিউ দেখে পাঠান।");
+    }
+    if (audience.recipientCount > 1000) {
+      throw new Error("একবারে সর্বোচ্চ ১০০০ জনকে পাঠান। ফর্ম বা স্ট্যাটাস দিয়ে তালিকা ছোট করুন।");
+    }
+
+    const db = getDb();
+    let accepted = 0;
+    let failed = 0;
+    let uncertain = 0;
+    let processed = 0;
+    let loggingWarning = false;
+    let errorMessage: string | null = null;
+    for (let index = 0; index < audience.recipients.length; index += 500) {
+      const batch = audience.recipients.slice(index, index + 500);
+      let status = "accepted";
+      let responseSummary = "";
+      try {
+        const result = await sendBookingBulkSmsBatch(batch.map((recipient) => recipient.phone), data.message);
+        accepted += result.sent;
+        failed += result.failed;
+        if (result.failed) status = "partial_unknown";
+        responseSummary = `PingoLine bulk: ${result.sent} sent, ${result.failed} failed`;
+      } catch (error) {
+        status = "uncertain";
+        uncertain += batch.length;
+        errorMessage = error instanceof Error ? error.message : "PingoLine bulk SMS যাচাই করা যায়নি।";
+        responseSummary = errorMessage.slice(0, 500);
+      }
+      processed += batch.length;
+      try {
+        for (let offset = 0; offset < batch.length; offset += 100) {
+          await db.insert(bookingSmsLogs).values(batch.slice(offset, offset + 100).map((recipient) => ({
+            id: crypto.randomUUID(),
+            bookingId: recipient.bookingId,
+            phone: recipient.phone,
+            message: data.message,
+            event: "bulk",
+            status,
+            providerResponse: responseSummary,
+            createdAt: new Date(),
+          })));
+        }
+      } catch {
+        loggingWarning = true;
+      }
+      if (errorMessage) break;
+    }
+    return {
+      recipientCount: audience.recipientCount,
+      accepted,
+      failed,
+      uncertain,
+      unprocessed: audience.recipientCount - processed,
+      loggingWarning,
+      errorMessage,
+    };
   });
 
 export const adminGetBookingSmsBalance = createServerFn({ method: "GET" })

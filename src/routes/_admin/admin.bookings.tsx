@@ -44,6 +44,8 @@ import {
   adminGetBookingSmsBalance,
   adminListBookingSmsLogs,
   adminSendBookingSms,
+  adminPreviewBookingBulkSms,
+  adminSendBookingBulkSms,
 } from "@/lib/bookings";
 import {
   downloadBookingsCsv,
@@ -105,6 +107,14 @@ function getSourceBadge(source: string | null | undefined) {
   return { label: "আমাদের সাইট", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
 }
 
+function getSmsLogStatus(status: string) {
+  if (status === "success") return { label: "পাঠানো হয়েছে", cls: "bg-emerald-50 text-emerald-700" };
+  if (status === "accepted") return { label: "গেটওয়ে গ্রহণ করেছে", cls: "bg-emerald-50 text-emerald-700" };
+  if (status === "partial_unknown") return { label: "আংশিক ফলাফল", cls: "bg-amber-50 text-amber-700" };
+  if (status === "uncertain") return { label: "ফল অনিশ্চিত", cls: "bg-amber-50 text-amber-700" };
+  return { label: "ব্যর্থ", cls: "bg-rose-50 text-rose-700" };
+}
+
 function AdminBookingsPage() {
   const { formId: initialFormId } = Route.useSearch();
   const qc = useQueryClient();
@@ -120,6 +130,8 @@ function AdminBookingsPage() {
   const smsBalanceFn = useServerFn(adminGetBookingSmsBalance);
   const smsLogsFn = useServerFn(adminListBookingSmsLogs);
   const sendSmsFn = useServerFn(adminSendBookingSms);
+  const previewBulkSmsFn = useServerFn(adminPreviewBookingBulkSms);
+  const sendBulkSmsFn = useServerFn(adminSendBookingBulkSms);
 
   const [selectedFormId, setSelectedFormId] = useState<string>(initialFormId ?? "all");
   const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus | "attended">("pending");
@@ -130,6 +142,13 @@ function AdminBookingsPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
   const [smsOpen, setSmsOpen] = useState(false);
+  const [bulkSmsOpen, setBulkSmsOpen] = useState(false);
+  const [bulkFormId, setBulkFormId] = useState(initialFormId ?? "all");
+  const [bulkStatus, setBulkStatus] = useState<"all" | "pending" | "confirmed" | "cancelled">("confirmed");
+  const [bulkSource, setBulkSource] = useState<"all" | "website" | "partner" | "subdomain">("all");
+  const [bulkMessage, setBulkMessage] = useState("");
+  const [bulkConfirmed, setBulkConfirmed] = useState(false);
+  const [bulkSending, setBulkSending] = useState(false);
 
   useEffect(() => {
     if (!previewImage) return;
@@ -194,6 +213,43 @@ function AdminBookingsPage() {
     queryKey: ["admin", "booking-forms"],
     queryFn: () => listFormsFn(),
   });
+
+  const bulkAudienceQ = useQuery({
+    queryKey: ["admin", "bulk-sms-audience", bulkFormId, bulkStatus, bulkSource],
+    queryFn: () => previewBulkSmsFn({ data: { formId: bulkFormId, status: bulkStatus, source: bulkSource } }),
+    enabled: bulkSmsOpen,
+    refetchOnWindowFocus: false,
+  });
+
+  async function handleSendBulkSms() {
+    const audience = bulkAudienceQ.data;
+    if (!audience || !bulkConfirmed || !bulkMessage.trim() || bulkSending) return;
+    setBulkSending(true);
+    try {
+      const result = await sendBulkSmsFn({ data: {
+        formId: bulkFormId,
+        status: bulkStatus,
+        source: bulkSource,
+        message: bulkMessage,
+        fingerprint: audience.fingerprint,
+      } });
+      setBulkConfirmed(false);
+      setBulkSmsOpen(false);
+      void smsLogsFn().then(setSmsLogs).catch(() => {});
+      if (result.failed || result.uncertain || result.unprocessed || result.loggingWarning) {
+        toast.error(`${result.accepted}টি SMS গ্রহণ করেছে, ${result.failed}টি ব্যর্থ, ${result.uncertain}টির ফল অনিশ্চিত, ${result.unprocessed}টি পাঠানো হয়নি। আবার পাঠানোর আগে PingoLine লগ দেখুন।`);
+      } else {
+        toast.success(`${result.accepted}টি SMS PingoLine গ্রহণ করেছে।`);
+        setBulkMessage("");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "বাল্ক SMS পাঠানো যায়নি।");
+      void bulkAudienceQ.refetch();
+      setBulkConfirmed(false);
+    } finally {
+      setBulkSending(false);
+    }
+  }
 
   const updateMutation = useMutation({
     mutationFn: (payload: { id: string; status: BookingStatus; adminNotes?: string | null }) =>
@@ -492,6 +548,20 @@ function AdminBookingsPage() {
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={openSmsSettings}>
             <MessageSquareText className="mr-1.5 h-4 w-4" /> SMS সেটিংস
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setBulkFormId(selectedFormId);
+              setBulkStatus("confirmed");
+              setBulkSource("all");
+              setBulkConfirmed(false);
+              setBulkSmsOpen(true);
+            }}
+          >
+            <MessageSquareText className="mr-1.5 h-4 w-4" /> একসঙ্গে SMS
           </Button>
           <Button asChild size="sm" variant="outline" className="rounded-xl text-xs font-semibold">
             <Link to="/admin/forms">
@@ -1067,6 +1137,80 @@ function AdminBookingsPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={bulkSmsOpen} onOpenChange={(open) => { if (!bulkSending) setBulkSmsOpen(open); }}>
+        <DialogContent className="flex max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-xl flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:w-[calc(100vw-3rem)]">
+          <DialogHeader className="border-b border-slate-200 px-5 py-4 pr-12 sm:px-6">
+            <DialogTitle>একসঙ্গে SMS পাঠান</DialogTitle>
+            <DialogDescription>একই বার্তা নির্বাচিত প্রাপকদের কাছে যাবে। পাঠানোর আগে সংখ্যা যাচাই করুন।</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant={bulkStatus === "confirmed" && bulkSource === "all" ? "default" : "outline"} onClick={() => { setBulkStatus("confirmed"); setBulkSource("all"); setBulkConfirmed(false); }}>
+                কনফার্মড সবাই
+              </Button>
+              <Button type="button" size="sm" variant={bulkStatus === "all" && bulkSource === "website" ? "default" : "outline"} onClick={() => { setBulkStatus("all"); setBulkSource("website"); setBulkConfirmed(false); }}>
+                আমাদের সাইটে নিবন্ধিত সবাই
+              </Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="bulk-sms-form">ফর্ম</Label>
+                <select id="bulk-sms-form" value={bulkFormId} onChange={(event) => { setBulkFormId(event.target.value); setBulkConfirmed(false); }} className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm">
+                  <option value="all">সব ফর্ম</option>
+                  {(formsQ.data ?? []).map((form) => <option key={form.id} value={form.id}>{form.title}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="bulk-sms-status">স্ট্যাটাস</Label>
+                <select id="bulk-sms-status" value={bulkStatus} onChange={(event) => { setBulkStatus(event.target.value as typeof bulkStatus); setBulkConfirmed(false); }} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm">
+                  <option value="confirmed">কনফার্মড</option>
+                  <option value="pending">পেন্ডিং</option>
+                  <option value="cancelled">বাতিল</option>
+                  <option value="all">সব স্ট্যাটাস</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="bulk-sms-source">সোর্স</Label>
+                <select id="bulk-sms-source" value={bulkSource} onChange={(event) => { setBulkSource(event.target.value as typeof bulkSource); setBulkConfirmed(false); }} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm">
+                  <option value="all">সব সোর্স</option>
+                  <option value="website">আমাদের সাইট</option>
+                  <option value="partner">পার্টনার সাইট</option>
+                  <option value="subdomain">সাবডোমেন</option>
+                </select>
+              </div>
+            </div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm" aria-live="polite">
+              {bulkAudienceQ.isFetching ? (
+                <p className="text-emerald-900">প্রাপকের সংখ্যা দেখা হচ্ছে…</p>
+              ) : bulkAudienceQ.error ? (
+                <p className="text-rose-700">প্রাপকের সংখ্যা পাওয়া যায়নি। আবার চেষ্টা করুন।</p>
+              ) : bulkAudienceQ.data ? (
+                <>
+                  <p className="font-semibold text-emerald-950">{bulkAudienceQ.data.recipientCount}টি আলাদা বৈধ মোবাইল নম্বর</p>
+                  <p className="mt-1 text-xs text-emerald-900/80">{bulkAudienceQ.data.totalBookings}টি নিবন্ধন · একই নম্বর {bulkAudienceQ.data.duplicatePhones} বার বাদ · অবৈধ নম্বর {bulkAudienceQ.data.invalidPhones}টি বাদ</p>
+                  {bulkAudienceQ.data.recipientCount > 1000 && <p className="mt-2 text-xs text-rose-700">একবারে সর্বোচ্চ ১০০০ জন। ফিল্টার দিয়ে তালিকা ছোট করুন।</p>}
+                </>
+              ) : null}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="bulk-sms-message">SMS বার্তা</Label>
+              <Textarea id="bulk-sms-message" value={bulkMessage} onChange={(event) => { setBulkMessage(event.target.value); setBulkConfirmed(false); }} maxLength={1000} className="min-h-28" placeholder="সব প্রাপকের জন্য একই বার্তা লিখুন" />
+              <p className="text-xs text-slate-500">{bulkMessage.length}/1000 অক্ষর। এখানে {"{name}"} বা {"{entry_id}"} ব্যবহার করবেন না; একই লেখা সবার কাছে যাবে।</p>
+            </div>
+            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+              <input type="checkbox" checked={bulkConfirmed} onChange={(event) => setBulkConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-700" />
+              <span>আমি প্রাপক সংখ্যা ও বার্তা যাচাই করেছি। SMS পাঠালে PingoLine-এর খরচ হতে পারে।</span>
+            </label>
+          </div>
+          <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-4 sm:px-6">
+            <Button type="button" variant="outline" disabled={bulkSending} onClick={() => setBulkSmsOpen(false)}>বাতিল</Button>
+            <Button type="button" disabled={bulkSending || bulkAudienceQ.isFetching || !bulkAudienceQ.data || bulkAudienceQ.data.recipientCount < 1 || bulkAudienceQ.data.recipientCount > 1000 || !bulkMessage.trim() || !bulkConfirmed} onClick={() => void handleSendBulkSms()}>
+              {bulkSending ? "পাঠানো হচ্ছে…" : `${bulkAudienceQ.data?.recipientCount ?? 0} জনকে পাঠান`}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={smsOpen} onOpenChange={setSmsOpen}>
         <DialogContent className="flex max-h-[min(92dvh,900px)] w-[calc(100vw-1.5rem)] max-w-2xl min-w-0 flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:w-[calc(100vw-3rem)]">
           <DialogHeader>
@@ -1311,14 +1455,12 @@ function AdminBookingsPage() {
                     <span
                       className={cn(
                         "rounded-full px-2 py-0.5 font-medium",
-                        log.status === "failed"
-                          ? "bg-rose-50 text-rose-700"
-                          : "bg-emerald-50 text-emerald-700",
+                        getSmsLogStatus(log.status).cls,
                       )}
                     >
-                      {log.status === "failed" ? "ব্যর্থ" : "পাঠানো হয়েছে"}
+                      {getSmsLogStatus(log.status).label}
                     </span>
-                    {log.status === "failed" && log.providerResponse && (
+                    {(log.status === "failed" || log.status === "uncertain" || log.status === "partial_unknown") && log.providerResponse && (
                       <p className="w-full break-words text-rose-700">{log.providerResponse}</p>
                     )}
                   </div>
